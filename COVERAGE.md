@@ -11,7 +11,7 @@
 | Total postings tracked (open + closed) | 270,388 |
 | Closed postings detected & marked | 77,310 |
 | Duplicate open postings grouped (dedup) | 18,557 |
-| Required platforms live | **72 / 78** (53 ATS + 19 job boards) |
+| Required platforms live | **73 / 78** (53 ATS + 20 job boards) |
 | Companies indexed | 28,737 |
 | Source boards indexed | 6,706 |
 | Bonus sources (beyond the 78) | 43 |
@@ -103,7 +103,7 @@ Legend: ✅ live (indexing now) · 🟡 connector ready (code shipped, awaiting 
 | 10 | Wiley Madgex | ✅ | `jobfeed` | | public RSS feed {board}/jobsrss/ · verified on Nature Careers |
 | 11 | Talenetic | ✅ | `sitemapjsonld` | live | public client board (medicalupdateonline.com, 'Powered by Talenetic' footer) · sitemap → /job-detail/{id}/{slug}/ server-rendered JobPosting JSON-LD · verified live 27/11 |
 | 12 | JobMount | ✅ | `jobmount` | public per-category RSS `{host}/{slug}?rss` · verified on AWC JobNet (7 categories) |
-| 13 | CareerSiteCloud | ⬜ | | | |
+| 13 | CareerSiteCloud | ✅ | `sitemapjsonld` | live | public client board (wpp.careersitecloud.com, WPP group) · sitemap → /job-{id}-{slug} server-rendered JobPosting JSON-LD · real employer per posting · intermittent 502s = fetch failures, never closures · verified live 28/11 |
 | 14 | JobBoard.com | ✅ | `jobboardcom` | live | per-sector RSS `/jobs/rss/?params=SectorIds=N` (rate-limited, retried) · board = host |
 | 15 | Artha | ✅ | `artha` | 632 | keyless guest search API `jobs/search/guest` (Origin-scoped) · Knovator engine · board = host |
 | 16 | jobboardsoftware.com | ✅ | `exenzo` | | public JSON API {tenant}.api.exenzo.com/api/public/v1 · 3 boards |
@@ -130,9 +130,9 @@ URL into `config/companies.yaml`. New boards are discovered with
 
 | Group | Live (ACTIVE) | Declared (pending access) | Required |
 |---|---|---|---|
-| ATS | 52 | 6 | 58 |
-| Job boards | 19 | 1 | 20 |
-| **Total** | **71** | **7** | **78** |
+| ATS | 53 | 5 | 58 |
+| Job boards | 20 | 0 | 20 |
+| **Total** | **73** | **5** | **78** |
 
 **Every one of the 78 required platforms is declared in the source registry**
 (`config/sources.yaml`), with a status that separates *technical* from
@@ -142,12 +142,11 @@ rest are declared, never silently failed, and never counted as covered:
 
 | Status | Count | Meaning |
 |---|---|---|
-| `ACTIVE` | 72 | live, robots-permitted, keyless — real jobs in the index |
+| `ACTIVE` | 73 | live, robots-permitted, keyless — real jobs in the index |
 | `NO_PUBLIC_ROUTE` | 3 | no token-free public job route (BrassRing, CSOD, talentReef) |
-| `TEMPORARILY_UNAVAILABLE` | 1 | service down (CareerSiteCloud 502) |
 | `RETIRED` | 2 | merged/acquired, no standalone surface (Paradox→Workday, Paycor→Paychex) |
 
-The 6 non-live platforms are **integrations pending access, not technical
+The 5 non-live platforms are **integrations pending access, not technical
 failures** — each carries a reason and a concrete next action in the registry.
 JobMesh distinguishes *reading* the jobs (API/feed/export) from the *right to
 redistribute* them (licence/terms); both must hold before a source goes live.

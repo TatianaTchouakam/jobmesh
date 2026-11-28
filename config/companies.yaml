@@ -7526,6 +7526,14 @@ sitemapjsonld:
   # sitemap ; fiches avec JobPosting JSON-LD rendu serveur, employeur réel par offre,
   # keyless. Vérifié live 27/11/2026 (offres ouvertes > 0).
   - "https://www.liveincarejobs.co.uk/sitemap.xml"
+  # CareerSiteCloud — career-site hosting platform ({client}.careersitecloud.com).
+  # Client board wpp.careersitecloud.com (WPP group: Burson, VML, WPP Production…).
+  # robots '*' Allow: / (interdit seulement /log-view-*) ; sitemap plat ~2,2k
+  # entrees -> fiches /job-{id}-{slug} avec JobPosting JSON-LD rendu serveur,
+  # employeur reel par offre (hiringOrganization), keyless. L'hote renvoie par
+  # intermittence des 502 (panne) : une requete en echec fait echouer le board,
+  # sans jamais fermer d'offres. Verifie live 28/11/2026 (offres ouvertes > 0).
+  - "https://wpp.careersitecloud.com/sitemap.xml"
 
 # --- careerplug : portails employeurs {sub}.careerplug.com ---
 # robots autorise /jobs et /jobs/{id} (interdits: /apps/ /j/ /jobs.js).
