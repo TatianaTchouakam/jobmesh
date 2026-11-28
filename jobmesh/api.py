@@ -301,7 +301,10 @@ def get_sources() -> dict:
     data = srcreg.load_sources()
     with storage.session(DB_PATH) as conn:
         obp = storage.stats(conn).get("open_by_platform", {})
-        obb = storage.open_counts_by_board(conn)
+        obb = storage.cached_open_counts_by_board(conn)
+        if obb is None:                       # before the first cached cycle
+            obb = storage.open_counts_by_board(conn)
+            storage.store_open_counts_by_board(conn, obb)   # once, then cached
         last = storage.last_fetch_by_platform(conn)
     rows = srcreg.health(obp, data, obb)
     _attach_last_read(rows, last)

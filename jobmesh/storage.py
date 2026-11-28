@@ -926,10 +926,20 @@ def compute_stats_aggregates(conn: sqlite3.Connection) -> dict:
             "SELECT COUNT(*) FROM jobs WHERE is_open=1 AND last_checked >= ?",
             (cutoff,)).fetchone()[0]
         fresh[f"verified_within_{label}_pct"] = round(100.0 * n / open_, 1) if open_ else None
+    # Open postings per (platform, board), for the /sources coverage table.
+    # Cached here so that endpoint never runs a full GROUP BY on a request.
+    by_board = {
+        f"{r['p']}\x1f{r['b']}": r["n"]
+        for r in conn.execute(
+            "SELECT source_platform AS p, source_board AS b, COUNT(*) AS n "
+            "FROM jobs WHERE is_open=1 GROUP BY source_platform, source_board"
+        ).fetchall()
+    }
     return {
         "total_postings": total,
         "open_postings": open_,
         "freshness": fresh,
+        "_open_by_board": by_board,
         "closed_postings": total - open_,
         "boards_indexed": boards,
         "platforms": platforms,
@@ -961,6 +971,7 @@ def stats(conn: sqlite3.Connection) -> dict:
             agg = None
     if agg is None:
         agg = refresh_stats_cache(conn)      # one-off backfill, then cached
+    agg = {k: v for k, v in agg.items() if not k.startswith("_")}
     return {
         **agg,
         "last_updated": get_meta(conn, "last_ingest_finished"),
@@ -979,6 +990,36 @@ def stats(conn: sqlite3.Connection) -> dict:
             if os.getenv("INGEST_INTERVAL_HOURS") else None),
         "rotation": _rotation_info(conn),
     }
+
+
+def cached_open_counts_by_board(conn: sqlite3.Connection) -> dict | None:
+    """Per-board open counts from the per-cycle stats cache, or None."""
+    raw = get_meta(conn, "stats_cache")
+    try:
+        agg = json.loads(raw) if raw else None
+    except (ValueError, TypeError):
+        return None
+    flat = (agg or {}).get("_open_by_board")
+    if flat is None:
+        return None
+    out = {}
+    for key, n in flat.items():
+        p, _, b = key.partition("\x1f")
+        out[(p, b)] = n
+    return out
+
+
+def store_open_counts_by_board(conn: sqlite3.Connection, obb: dict) -> None:
+    """Add per-board counts to the existing stats cache (one-off backfill)."""
+    raw = get_meta(conn, "stats_cache")
+    try:
+        agg = json.loads(raw) if raw else None
+    except (ValueError, TypeError):
+        agg = None
+    if not agg:
+        return
+    agg["_open_by_board"] = {f"{p}\x1f{b}": n for (p, b), n in obb.items()}
+    set_meta(conn, "stats_cache", json.dumps(agg))
 
 
 def open_counts_by_board(conn: sqlite3.Connection) -> dict:

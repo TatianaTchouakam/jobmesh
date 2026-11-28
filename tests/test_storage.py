@@ -122,3 +122,15 @@ def test_stats_report_freshness_share(tmp_path):
     fr = storage.compute_stats_aggregates(conn)["freshness"]
     assert fr["verified_within_24h_pct"] == 50.0
     assert fr["verified_within_7d_pct"] == 50.0
+
+
+def test_per_board_counts_are_cached_and_hidden_from_stats(tmp_path):
+    from jobmesh import storage
+    from jobmesh.models import Job
+    conn = storage.connect(str(tmp_path / "c.db"))
+    storage.upsert_jobs(conn, [Job("greenhouse", "acme", "1", "Engineer", "Acme"),
+                               Job("lever", "beta", "2", "Analyst", "Beta")])
+    storage.refresh_stats_cache(conn)
+    assert storage.cached_open_counts_by_board(conn) == {
+        ("greenhouse", "acme"): 1, ("lever", "beta"): 1}
+    assert not any(k.startswith("_") for k in storage.stats(conn))
