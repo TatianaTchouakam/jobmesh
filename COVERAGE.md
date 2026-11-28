@@ -11,7 +11,7 @@
 | Total postings tracked (open + closed) | 270,388 |
 | Closed postings detected & marked | 77,310 |
 | Duplicate open postings grouped (dedup) | 18,557 |
-| Required platforms live | **73 / 78** (53 ATS + 20 job boards) |
+| Required platforms live | **74 / 78** (54 ATS + 20 job boards) |
 | Companies indexed | 28,737 |
 | Source boards indexed | 6,706 |
 | Bonus sources (beyond the 78) | 43 |
@@ -35,7 +35,7 @@ Legend: ✅ live (indexing now) · 🟡 connector ready (code shipped, awaiting 
 | 7 | Breezy HR | ✅ | `breezy` | 1,360 | keyless board API |
 | 8 | CareerPlug | ✅ | `careerplug` | live | **public job pages + JSON-LD** — server-rendered `/jobs` list (paginated) → `/jobs/{id}` pages, each with a schema.org `JobPosting` JSON-LD (robots allows `/jobs`; `/apps/`,`/j/`,`/jobs.js` never touched) · board = employer subdomain (verified live 26/11/2026) |
 | 9 | Comeet | ✅ | `comeet` | live (1 board) | keyless hosted page `comeet.com/jobs/{company}/{uid}` (no token); more boards addable |
-| 10 | CSOD (Cornerstone) | ⛔ | | | careersite is a SPA; `JobPosting` JSON-LD is client-rendered — a plain JobmeshBot HTTP fetch of a detail page gets only the ~5 KB shell (verified 24/11 on IATA) — no token-free HTTP route |
+| 10 | CSOD (Cornerstone) | ✅ | `csod` | live | clients that server-render JobPosting JSON-LD (Google for Jobs) on /ux/ats/careersite/{site}/home/requisition/{id} · PascalCase keys · ids from the public URL index · closed req = JS shell (absent) · verified live 28/11 on Turner Construction, AMA, aklpeople |
 | 11 | Dayforce | ✅ | `dayforce` | 1 | public CSRF handshake (`/api/auth/csrf`) + POST `/api/geo/{ns}/jobposting/search` · robots: content signals only |
 | 12 | Deel | ✅ | `deel` | live | JSON-LD JobPosting per job page at jobs.deel.com/{org}; robots-clean |
 | 13 | Dover | ✅ | `dover` | 12,918 | public keyless feed; `all` reads the careers sitemap (~2,900 tenants) |
@@ -130,9 +130,9 @@ URL into `config/companies.yaml`. New boards are discovered with
 
 | Group | Live (ACTIVE) | Declared (pending access) | Required |
 |---|---|---|---|
-| ATS | 53 | 5 | 58 |
+| ATS | 54 | 4 | 58 |
 | Job boards | 20 | 0 | 20 |
-| **Total** | **73** | **5** | **78** |
+| **Total** | **74** | **4** | **78** |
 
 **Every one of the 78 required platforms is declared in the source registry**
 (`config/sources.yaml`), with a status that separates *technical* from
@@ -142,11 +142,11 @@ rest are declared, never silently failed, and never counted as covered:
 
 | Status | Count | Meaning |
 |---|---|---|
-| `ACTIVE` | 73 | live, robots-permitted, keyless — real jobs in the index |
-| `NO_PUBLIC_ROUTE` | 3 | no token-free public job route (BrassRing, CSOD, talentReef) |
+| `ACTIVE` | 74 | live, robots-permitted, keyless — real jobs in the index |
+| `NO_PUBLIC_ROUTE` | 2 | no token-free public job route (BrassRing, talentReef) |
 | `RETIRED` | 2 | merged/acquired, no standalone surface (Paradox→Workday, Paycor→Paychex) |
 
-The 5 non-live platforms are **integrations pending access, not technical
+The 4 non-live platforms are **integrations pending access, not technical
 failures** — each carries a reason and a concrete next action in the registry.
 JobMesh distinguishes *reading* the jobs (API/feed/export) from the *right to
 redistribute* them (licence/terms); both must hold before a source goes live.
@@ -218,4 +218,4 @@ or private key; a proxy or IP change to evade a block; bypassing Cloudflare, a C
 protection; any path a robots.txt disallows; and any site that names and refuses aggregators.
 **Excluded on purpose:** **Jobylon** — its robots.txt blocks job-aggregator crawlers by
 name; although a generic `User-agent: *` rule would still permit us, crawling it would go
-against the operator's clear intent, so it is left out. **UKG / UltiPro** — now live (28/11/2026): `recruiting.ultipro.com/robots.txt` allows `*/JobBoard/` and disallows only `*/JobBoardView` (the search route, never called). Each permitted `OpportunityDetail` page embeds the posting object, including an explicit `OpportunityIsClosed` flag, so open postings are read from robots-permitted pages only, with ids discovered from the public URL index. **Kula.ai** — now live through its official public RSS feed (`/{slug}/feed`, allowed by robots.txt); the `/api/` routes that robots.txt disallows are never called. **Cornerstone / CSOD** — the careersite is a SPA and the job-detail pages carry their `JobPosting` JSON-LD only after client-side rendering (served via UA-dynamic rendering to crawlers); a plain `JobmeshBot` HTTP fetch of a detail page receives only the ~5 KB shell with no JSON-LD (verified 24/11 on IATA). Reading it would need JS rendering or UA-spoofing, both excluded, and there is no sitemap — so there is no token-free HTTP route. **BrassRing** (Kenexa) — the job-detail page returns the ~900 KB SPA bundle; its `JobPosting` JSON-LD is client-rendered, so a plain `JobmeshBot` HTTP fetch parses zero JobPostings (verified 24/11 on Bechtel). Same bar as CSOD: no token-free HTTP route. (SAP SuccessFactors is live via its Career Site Builder sitemap + JobPosting microdata — see the table.) **rexx systems** (bonus, not in the 78) — robots.txt names automated clients (python-requests, Scrapy, aiohttp, axios) with `Disallow: /`; although our `JobmeshBot` is not named and a public Atom feed is declared, the operator's intent is clearly anti-aggregator, so for consistency with Jobylon it is left out. **Stonefish** (UK university ATS; bonus) — its robots.txt names job-aggregators that “scrape job adverts and re-publish” and disallows them; that describes exactly what an index does, so despite a public RSS feed it is left out for the same reason. **Umantis** (Haufe/Abacus; bonus) — robots.txt opens with a `User-agent: * / Disallow: /` group, so it is excluded despite reachable vacancy pages.
+against the operator's clear intent, so it is left out. **UKG / UltiPro** — now live (28/11/2026): `recruiting.ultipro.com/robots.txt` allows `*/JobBoard/` and disallows only `*/JobBoardView` (the search route, never called). Each permitted `OpportunityDetail` page embeds the posting object, including an explicit `OpportunityIsClosed` flag, so open postings are read from robots-permitted pages only, with ids discovered from the public URL index. **Kula.ai** — now live through its official public RSS feed (`/{slug}/feed`, allowed by robots.txt); the `/api/` routes that robots.txt disallows are never called. **Cornerstone / CSOD** — now live (28/11/2026): clients that opt into Google for Jobs server-render the `JobPosting` JSON-LD straight into the requisition page `/ux/ats/careersite/{site}/home/requisition/{id}` (Cornerstone uses PascalCase JSON-LD keys), so a plain `JobmeshBot` HTTP fetch reads the posting with no token and no JS. Boards carry requisition ids discovered from the public URL index; a closed requisition returns the ~5 KB JS shell with no JSON-LD and is simply treated as absent. Verified live on Turner Construction, the AMA and aklpeople. Clients that do not server-render (e.g. IATA, which returns only the shell) are simply not seeded — the token-gated `/services` JSON API is never called. **BrassRing** (Kenexa) — the job-detail page returns the ~900 KB SPA bundle; its `JobPosting` JSON-LD is client-rendered, so a plain `JobmeshBot` HTTP fetch parses zero JobPostings (verified 24/11 on Bechtel). No token-free HTTP route (unlike CSOD, no client server-renders it). (SAP SuccessFactors is live via its Career Site Builder sitemap + JobPosting microdata — see the table.) **rexx systems** (bonus, not in the 78) — robots.txt names automated clients (python-requests, Scrapy, aiohttp, axios) with `Disallow: /`; although our `JobmeshBot` is not named and a public Atom feed is declared, the operator's intent is clearly anti-aggregator, so for consistency with Jobylon it is left out. **Stonefish** (UK university ATS; bonus) — its robots.txt names job-aggregators that “scrape job adverts and re-publish” and disallows them; that describes exactly what an index does, so despite a public RSS feed it is left out for the same reason. **Umantis** (Haufe/Abacus; bonus) — robots.txt opens with a `User-agent: * / Disallow: /` group, so it is excluded despite reachable vacancy pages.

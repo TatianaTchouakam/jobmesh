@@ -20,8 +20,7 @@ required_ats:
   - { name: "Breezy HR", connector: breezy, status: ACTIVE }
   - { name: "CareerPlug", connector: careerplug, status: ACTIVE, note: "Public job pages + JSON-LD" }
   - { name: "Comeet", connector: comeet, status: ACTIVE }
-  - { name: "CSOD (Cornerstone)", connector: null, status: NO_PUBLIC_ROUTE, note: "Job data needs an auth token that is not handed to the public.",
-      reason: "Re-checked 26/11 on arizona.csod.com: robots allows (Crawl-delay 10) and config endpoints are anonymous, BUT every job-data route (/services/x/career-site/v1/search and .../careersites/4/requisitions) returns 401 'Check your credentials'. The required Authorization bearer is NOT handed to anonymous visitors by any simple public call (token endpoints 404/401; the anonymous cscx cookie is rejected); obtaining it would mean replicating the player's obfuscated handshake. Excluded under the no-bypass rule.", next_action: "EXCLUDED — job-data API needs an auth bearer minted by obfuscated client code, not a public anonymous hand-out; revisit only via an official partner feed", request_status: "Partner request sent 26/11/2026" }
+  - { name: "CSOD (Cornerstone)", connector: csod, status: ACTIVE, note: "Public requisition pages {client}.csod.com/ux/ats/careersite/{site}/home/requisition/{id} carry a server-rendered schema.org JobPosting JSON-LD (PascalCase keys) for Google for Jobs; robots allows the career-site routes, keyless, JobmeshBot. Not the token-gated /services JSON API. Boards carry requisition ids from the public URL index; a closed requisition returns the JS shell with no JSON-LD (absent). Verified live 28/11/2026 on turnerconstruction, ama-assn, aklpeople (open jobs > 0)." }
   - { name: "Dayforce", connector: dayforce, status: ACTIVE }
   - { name: "Deel", connector: deel, status: ACTIVE }
   - { name: "Dover", connector: dover, status: ACTIVE }

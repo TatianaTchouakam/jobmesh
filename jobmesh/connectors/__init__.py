@@ -44,6 +44,7 @@ from .hibob import HibobConnector
 from .careerplug import CareerPlugConnector
 from .paycom import PaycomConnector
 from .ultipro import UltiProConnector
+from .csod import CsodConnector
 from .jobvite import JobviteConnector
 from .zohorecruit import ZohoRecruitConnector
 from .freshteam import FreshteamConnector
@@ -151,6 +152,7 @@ REGISTRY: dict[str, type[Connector]] = {
     CareerPlugConnector.platform: CareerPlugConnector,
     PaycomConnector.platform: PaycomConnector,
     UltiProConnector.platform: UltiProConnector,
+    CsodConnector.platform: CsodConnector,
     JobviteConnector.platform: JobviteConnector,
     ZohoRecruitConnector.platform: ZohoRecruitConnector,
     FreshteamConnector.platform: FreshteamConnector,
