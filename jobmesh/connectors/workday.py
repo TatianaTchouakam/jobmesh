@@ -30,6 +30,7 @@ parse error.
 
 from __future__ import annotations
 
+import os
 import time
 
 import requests
@@ -43,6 +44,9 @@ USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
               "AppleWebKit/537.36 (KHTML, like Gecko) "
               "Chrome/125.0.0.0 Safari/537.36")
 TIMEOUT = 25
+# 429s tolerated per page (each followed by a cluster cool-down) before
+# the board is set aside for later in the cycle.
+RL_PAGE_RETRIES = int(os.getenv("WORKDAY_RL_PAGE_RETRIES", "2"))
 PAGE = 20          # Workday caps the page size at 20.
 MAX_PAGES = 15     # Safety cap: at most 300 postings per board per run.
 
@@ -102,17 +106,32 @@ class WorkdayConnector(Connector):
         # burst a cluster. A 429 is surfaced (not retried in place) so the
         # pipeline can set this board aside and pick it up later in the cycle.
         limiter = get_limiter("workday")
-        for attempt in range(3):
+        throttled = 0
+        attempt = 0
+        while attempt < 3:
             with limiter.slot(self.wd):
                 resp = self._session.post(url, json=body, timeout=TIMEOUT)
             if resp.status_code == 429:
-                raise RateLimited(retry_after=parse_retry_after(resp))
+                # Pause this whole cluster (at least the server's Retry-After)
+                # and slow it down, then retry the same page -- so pages already
+                # fetched for this board are not thrown away and re-requested.
+                # After a few 429s in a row we give up on the board for now and
+                # let the pipeline come back to it later in the cycle.
+                limiter.penalize(self.wd, parse_retry_after(resp))
+                throttled += 1
+                if throttled > RL_PAGE_RETRIES:
+                    raise RateLimited(retry_after=parse_retry_after(resp))
+                continue
             resp.raise_for_status()
             try:
-                return resp.json()
+                data = resp.json()
             except ValueError:
                 # empty / non-JSON body (bot-protection or transient) -> retry
-                time.sleep(2.0 * (attempt + 1))
+                attempt += 1
+                time.sleep(2.0 * attempt)
+                continue
+            limiter.reward(self.wd)
+            return data
         raise RuntimeError(
             f"Workday returned an empty/non-JSON body after retries: {url}"
         )

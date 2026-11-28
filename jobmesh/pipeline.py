@@ -38,7 +38,9 @@ _TRANSIENT_STATUS = {429, 500, 502, 503, 504}
 # Seconds to wait before successive in-cycle retries of a board that
 # was rate-limited (HTTP 429). We move on after a 429 and come back to
 # the board later in the cycle, never in a burst.
-_RL_BACKOFF = [5.0, 15.0, 60.0]
+# Long enough for a throttled cluster to recover (servers often lock a
+# client out for a few minutes, not seconds).
+_RL_BACKOFF = [60.0, 120.0, 240.0]
 
 
 def _is_transient(exc: Exception) -> bool:
@@ -218,7 +220,7 @@ def _drain_deferred(conn, deferred, results, store, workers):
             break
         asked = [ra for (_p, _b, ra) in pending if ra]
         wait = max(_RL_BACKOFF[r], min(asked) if asked else 0.0)
-        time.sleep(min(wait, 120.0))
+        time.sleep(min(wait, 300.0))
         still: list[tuple[str, str, float | None]] = []
         if workers == 1:
             for platform, board, _ra in pending:

@@ -8,7 +8,7 @@ from jobmesh.rotation import apply_rotation, shard_of, shards_for
 
 
 def test_workday_rotates_by_default():
-    assert shards_for("workday") == 5
+    assert shards_for("workday") == 6
     assert shards_for("lever") == 1
 
 

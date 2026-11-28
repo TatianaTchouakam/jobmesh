@@ -132,6 +132,12 @@ def _workday_pointing_at(base_url):
     return _Local("acme:wd5:AcmeCareers:Acme")
 
 
+@pytest.fixture(autouse=True)
+def _no_real_cooldown(monkeypatch):
+    # Keep tests fast: the adaptive cool-down logic runs, but with 0 s pauses.
+    monkeypatch.setattr(ClusterLimiter, "BASE_COOLDOWN", 0.0)
+
+
 def test_workday_raises_ratelimited_on_429(fake_server, monkeypatch):
     reset_limiters()
     monkeypatch.setenv("WORKDAY_MIN_INTERVAL", "0")
@@ -259,3 +265,35 @@ def test_host_semaphore_caps_concurrency():
     for t in ts: t.start()
     for t in ts: t.join()
     assert peak <= 3
+
+
+# ------------------------------------------------ adaptive per-cluster pacing
+def test_penalize_pauses_and_widens_only_that_cluster(monkeypatch):
+    monkeypatch.setattr(ClusterLimiter, "BASE_COOLDOWN", 30.0)
+    lim = ClusterLimiter(min_interval=2.0, max_parallel_clusters=2)
+    pause = lim.penalize("wd5", retry_after=None)
+    assert pause == 30.0
+    assert lim.interval("wd5") > 2.0
+    assert lim.interval("wd1") == 2.0            # other clusters untouched
+    assert lim.penalize("wd5", retry_after=None) == 60.0   # exponential
+    assert lim.penalize("wd5", retry_after=500.0) == 500.0  # Retry-After wins
+    assert lim.interval("wd5") <= ClusterLimiter.MAX_INTERVAL
+
+
+def test_reward_eases_back_after_a_run_of_successes():
+    lim = ClusterLimiter(min_interval=2.0, max_parallel_clusters=2)
+    lim.penalize("wd3", retry_after=0.0)
+    slowed = lim.interval("wd3")
+    for _ in range(25):
+        lim.reward("wd3")
+    assert 2.0 <= lim.interval("wd3") < slowed
+
+
+def test_workday_retries_the_same_page_after_a_429(fake_server, monkeypatch):
+    monkeypatch.setenv("WORKDAY_MIN_INTERVAL", "0")
+    reset_limiters()
+    _, base = fake_server
+    _Handler.fail_times = 1          # one 429, then the page succeeds
+    jobs = _workday_pointing_at(base).fetch()
+    assert len(jobs) == 1
+    assert _Handler._seen == 2       # retried in place, no whole-board restart

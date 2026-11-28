@@ -9,7 +9,9 @@ inside the host's own limits -- it never bypasses one:
 * at most **one in-flight request per cluster** (serialized);
 * at least ``min_interval`` seconds between consecutive requests to the same
   cluster;
-* at most ``max_parallel_clusters`` clusters hit at the same time.
+* at most ``max_parallel_clusters`` clusters hit at the same time;
+* adaptive: a 429 pauses that cluster (at least the server's Retry-After)
+  and widens its spacing; it eases back only after a run of successes.
 
 It is process-global and thread-safe, so every worker shares the same pacing.
 A 429 is surfaced as :class:`RateLimited` (with the server's ``Retry-After``
@@ -70,12 +72,59 @@ def parse_retry_after(resp) -> float | None:
 class ClusterLimiter:
     """Serialize and pace requests per cluster, capping parallel clusters."""
 
+    # Adaptive pacing: when a cluster answers 429 we slow down *that* cluster
+    # (longer interval + a cool-down pause), and only speed back up slowly
+    # after a run of successes. We always wait at least what the server asked.
+    MAX_INTERVAL = 10.0
+    BASE_COOLDOWN = 30.0
+    MAX_COOLDOWN = 300.0
+
     def __init__(self, min_interval: float = 1.5, max_parallel_clusters: int = 2):
         self.min_interval = max(0.0, float(min_interval))
         self._sem = threading.BoundedSemaphore(max(1, int(max_parallel_clusters)))
         self._registry_lock = threading.Lock()
         self._locks: dict[str, threading.Lock] = {}
         self._last: dict[str, float] = {}
+        self._interval: dict[str, float] = {}
+        self._cool_until: dict[str, float] = {}
+        self._strikes: dict[str, int] = {}
+        self._streak: dict[str, int] = {}
+
+    def interval(self, cluster_key: str) -> float:
+        """Current spacing between requests to ``cluster_key`` (seconds)."""
+        return self._interval.get(cluster_key, self.min_interval)
+
+    def penalize(self, cluster_key: str, retry_after: float | None = None) -> float:
+        """Record a 429 from ``cluster_key``: pause it and widen its spacing.
+
+        The pause is the server's Retry-After when given, and never shorter
+        than an exponential cool-down (30 s, 60 s, ... capped at 5 min).
+        Returns the pause in seconds.
+        """
+        with self._registry_lock:
+            strikes = self._strikes.get(cluster_key, 0) + 1
+            self._strikes[cluster_key] = strikes
+            self._streak[cluster_key] = 0
+            pause = min(self.MAX_COOLDOWN, self.BASE_COOLDOWN * (2 ** (strikes - 1)))
+            if retry_after:
+                pause = max(pause, float(retry_after))
+            until = time.monotonic() + pause
+            self._cool_until[cluster_key] = max(self._cool_until.get(cluster_key, 0.0), until)
+            cur = self._interval.get(cluster_key, self.min_interval)
+            self._interval[cluster_key] = min(self.MAX_INTERVAL, max(cur * 1.5, self.min_interval + 0.5))
+            return pause
+
+    def reward(self, cluster_key: str) -> None:
+        """Record a successful request: after 25 in a row, ease the spacing
+        back toward the base interval and forget earlier strikes."""
+        with self._registry_lock:
+            n = self._streak.get(cluster_key, 0) + 1
+            self._streak[cluster_key] = n
+            if n >= 25:
+                self._streak[cluster_key] = 0
+                self._strikes[cluster_key] = 0
+                cur = self._interval.get(cluster_key, self.min_interval)
+                self._interval[cluster_key] = max(self.min_interval, cur * 0.85)
 
     def _cluster_lock(self, key: str) -> threading.Lock:
         with self._registry_lock:
@@ -96,7 +145,9 @@ class ClusterLimiter:
         lock = self._cluster_lock(cluster_key)
         lock.acquire()
         try:
-            wait = self._last.get(cluster_key, 0.0) + self.min_interval - time.monotonic()
+            ready = max(self._last.get(cluster_key, 0.0) + self.interval(cluster_key),
+                        self._cool_until.get(cluster_key, 0.0))
+            wait = ready - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
             self._sem.acquire()
