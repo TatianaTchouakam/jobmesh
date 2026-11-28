@@ -17,9 +17,8 @@ from .base import Connector
 
 API = "https://www.themuse.com/api/public/jobs"
 # The Muse returns 403 to non-browser clients, so present a browser UA.
-USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-              "AppleWebKit/537.36 (KHTML, like Gecko) "
-              "Chrome/125.0.0.0 Safari/537.36")
+# An honest, identifiable client name -- no browser impersonation.
+USER_AGENT = "Mozilla/5.0 (compatible; JobmeshBot/1.0; +https://jobmesh.world)"
 TIMEOUT = 25
 MAX_PAGES = 4
 

@@ -16,9 +16,8 @@ from ..models import Job, now_iso
 from ..normalize import html_to_text, detect_remote, make_dedup_key
 from .base import Connector
 
-USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-              "AppleWebKit/537.36 (KHTML, like Gecko) "
-              "Chrome/125.0.0.0 Safari/537.36")
+# An honest, identifiable client name -- no browser impersonation.
+USER_AGENT = "Mozilla/5.0 (compatible; JobmeshBot/1.0; +https://jobmesh.world)"
 TIMEOUT = 25
 
 
