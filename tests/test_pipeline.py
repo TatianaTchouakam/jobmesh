@@ -61,3 +61,29 @@ def test_no_db_corruption_under_load(tmp_path, monkeypatch):
         total = storage.count(conn)
     assert all(r.status == "success" for r in results)
     assert total == 150                      # 50 boards x 3 jobs
+
+
+def test_throttled_platform_runs_last_within_its_budget(tmp_path, monkeypatch):
+    """Workday runs after every other platform and stops at its cycle budget;
+    boards it did not reach are simply left for a later cycle."""
+    import types
+    order = []
+
+    class _Rec(_FakeConnector):
+        def fetch(self):
+            order.append(self.platform)
+            return super().fetch()
+
+    ticks = iter(range(1, 10_000))                      # a clock: +1 s per read
+    monkeypatch.setattr(pipeline, "time", types.SimpleNamespace(
+        monotonic=lambda: float(next(ticks)), sleep=lambda s: None))
+    monkeypatch.setattr(pipeline, "build_connector", lambda p, b: _Rec(p, b))
+    monkeypatch.setattr(pipeline, "_cycle_budgets", lambda: {"workday": 3.0})
+    monkeypatch.setenv("INGEST_WORKERS", "2")
+    boards = {"workday": [f"w{i}" for i in range(40)], "greenhouse": ["a", "b"]}
+    with storage.session(str(tmp_path / "b.db")) as conn:
+        results = pipeline.ingest(conn, boards)
+    assert order[:2] == ["greenhouse", "greenhouse"]    # others first
+    done = [r for r in results if r.platform == "workday"]
+    assert 0 < len(done) < 40                           # budget stopped it
+    assert all(r.status == "success" for r in results)  # nothing marked failed

@@ -155,6 +155,18 @@ def _run_ingest(conn, boards: dict[str, list[str]]) -> list[BoardResult]:
     """
     workers = max(1, int(os.getenv("INGEST_WORKERS", "8")))
     tasks = [(p, b) for p, blist in boards.items() for b in blist]
+    # Throttled platforms run last, inside a time budget, so they can never
+    # hold up the refresh of every other platform. Boards not reached in time
+    # keep their listings and are read in a later cycle.
+    budgets = _cycle_budgets()
+    tasks.sort(key=lambda t: t[0] in budgets)          # stable: others first
+    platform_started: dict[str, float] = {}
+
+    def _within_budget(platform: str) -> bool:
+        if platform not in budgets:
+            return True
+        t0 = platform_started.setdefault(platform, time.monotonic())
+        return time.monotonic() - t0 <= budgets[platform]
     results: list[BoardResult] = []
     deferred: list[tuple[str, str, float | None]] = []  # (platform, board, retry_after)
 
@@ -190,8 +202,12 @@ def _run_ingest(conn, boards: dict[str, list[str]]) -> list[BoardResult]:
         return results
 
     chunk = max(workers * 2, 12)   # small chunks keep peak memory low and commit often
+    skipped = 0
     for start in range(0, len(tasks), chunk):
-        batch = tasks[start:start + chunk]
+        batch = [(p, b) for p, b in tasks[start:start + chunk] if _within_budget(p)]
+        skipped += min(chunk, len(tasks) - start) - len(batch)
+        if not batch:
+            continue
         with ThreadPoolExecutor(max_workers=workers) as pool:
             futures = [pool.submit(_fetch_only, p, b) for p, b in batch]
             for fut in as_completed(futures):
@@ -201,11 +217,30 @@ def _run_ingest(conn, boards: dict[str, list[str]]) -> list[BoardResult]:
                 else:
                     results.append(_store(platform, board, jobs, error))
         conn.commit()  # persist this chunk; the executor's buffered results free here
-    _drain_deferred(conn, deferred, results, _store, workers)
+    if skipped:
+        log.info("time budget reached: %d boards left for a later cycle", skipped)
+    _drain_deferred(conn, deferred, results, _store, workers,
+                    keep=lambda p: _within_budget(p))
     return results
 
 
-def _drain_deferred(conn, deferred, results, store, workers):
+def _cycle_budgets() -> dict[str, float]:
+    """Per-platform time budget (seconds) for one cycle.
+
+    Defaults: Workday 45 min. Override with ``<PLATFORM>_CYCLE_BUDGET_S``
+    (0 or negative disables the budget for that platform)."""
+    out = {}
+    for platform, default in (("workday", 2700.0),):
+        try:
+            v = float(os.getenv(f"{platform.upper()}_CYCLE_BUDGET_S", str(default)))
+        except ValueError:
+            v = default
+        if v > 0:
+            out[platform] = v
+    return out
+
+
+def _drain_deferred(conn, deferred, results, store, workers, keep=None):
     """Retry boards that were rate-limited (429), later in the same cycle.
 
     We move on from a 429 during the main pass and come back here, waiting the
@@ -215,6 +250,15 @@ def _drain_deferred(conn, deferred, results, store, workers):
     failure (which never closes their listings)."""
     rounds = len(_RL_BACKOFF)
     pending = list(deferred)
+    if keep is not None:
+        # Platforms past their cycle budget are not retried now; their boards
+        # are logged as rate-limited and read again in a later cycle.
+        over = [d for d in pending if not keep(d[0])]
+        pending = [d for d in pending if keep(d[0])]
+        for platform, board, _ra in over:
+            msg = "rate limited (HTTP 429); retried next cycle"
+            storage.log_fetch(conn, platform, board, "failure", error=msg)
+            results.append(BoardResult(platform, board, "failure", error=msg))
     for r in range(rounds):
         if not pending:
             break
