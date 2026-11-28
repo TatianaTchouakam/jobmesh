@@ -110,3 +110,15 @@ def test_search_dedups_by_role_and_reports_sources(tmp_path):
         # plain listing path (no keyword)
         res2 = storage.search(conn, limit=20)
         assert [r["title"] for r in res2].count("Data Engineer") == 1
+
+
+def test_stats_report_freshness_share(tmp_path):
+    from jobmesh import storage
+    from jobmesh.models import Job
+    conn = storage.connect(str(tmp_path / "f.db"))
+    storage.upsert_jobs(conn, [Job("greenhouse", "acme", "1", "Engineer", "Acme"),
+                               Job("greenhouse", "acme", "2", "Analyst", "Acme")])
+    conn.execute("UPDATE jobs SET last_checked='2020-01-01T00:00:00+00:00' WHERE source_job_id='2'")
+    fr = storage.compute_stats_aggregates(conn)["freshness"]
+    assert fr["verified_within_24h_pct"] == 50.0
+    assert fr["verified_within_7d_pct"] == 50.0

@@ -126,6 +126,8 @@ async function load(){
       ["Closed detected",num(closed)],
       ["Coverage",`${src.active}/${src.required_total}`],
     ];
+    const fr=s.freshness||{};
+    if(fr.verified_within_72h_pct!=null) cards.push(["Re-checked at source < 72h",`${fr.verified_within_72h_pct}%`]);
     $("cards").innerHTML=cards.map(c=>`<div class="stat"><div class="k">${c[0]}</div><div class="v">${c[1]}</div></div>`).join("");
 
     const failed=s.sources_failed_last_run||0;

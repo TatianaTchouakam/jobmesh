@@ -915,9 +915,21 @@ def compute_stats_aggregates(conn: sqlite3.Connection) -> dict:
             "WHERE is_open=1 GROUP BY source_platform"
         ).fetchall()
     }
+    # Freshness: share of open postings re-confirmed at their source recently
+    # (last_checked is stamped on every successful read of the posting).
+    import datetime as _dt
+    now = _dt.datetime.now(_dt.timezone.utc)
+    fresh = {}
+    for label, hours in (("24h", 24), ("72h", 72), ("7d", 168)):
+        cutoff = (now - _dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S")
+        n = conn.execute(
+            "SELECT COUNT(*) FROM jobs WHERE is_open=1 AND last_checked >= ?",
+            (cutoff,)).fetchone()[0]
+        fresh[f"verified_within_{label}_pct"] = round(100.0 * n / open_, 1) if open_ else None
     return {
         "total_postings": total,
         "open_postings": open_,
+        "freshness": fresh,
         "closed_postings": total - open_,
         "boards_indexed": boards,
         "platforms": platforms,

@@ -7562,6 +7562,25 @@ careerplug:
   - the-goddard-school-of-buffalo-grove-il
   - the-goddard-school-of-carlisle-pa
 
+# --- ultipro : pages d'offres publiques UKG (recruiting*.ultipro.*) ---
+# robots: Allow */JobBoard/ ; seul */JobBoardView (recherche) est interdit et
+# jamais appele. Board = "{hote}:{tenant}:{jobboard}:{id,id,...}" (ids
+# decouverts via l'index public, verifies live 28/11/2026). Chaque page porte
+# l'objet de l'offre + OpportunityIsClosed ; page sans offre ouverte = fermee.
+ultipro:
+  - "recruiting.ultipro.ca:ARR5001AMFG:e3606402-dc8c-458e-855b-d6cd867e57fc:87d06ca8-ff8a-4813-9300-fdeab377808d"
+  - "recruiting.ultipro.ca:BRU5000BRUY:26ba44ac-b74a-470f-8655-68e026420e8e:96b3497b-8beb-44d2-b916-e29112ebf0c0"
+  - "recruiting.ultipro.ca:CAL5002:5f9649eb-fe0e-95eb-07f5-9ac9b3ae6647:a75c17c3-7952-4e5e-8cb5-e096e79b83b1"
+  - "recruiting.ultipro.ca:CAL5004CYWCA:e680e1fa-7418-48fc-b6dc-39c22c9f3110:2b1fc35d-4681-4c66-b572-dad13d942415"
+  - "recruiting.ultipro.ca:CAR5000CJT:3bdb0a52-04dc-4fa4-91cd-d80afd88843d:b08916af-0ee8-4a37-8619-82852002f95b"
+  - "recruiting2.ultipro.com:AAG1000AAGD:3547e0e8-d71c-428b-82bc-92095b904467:8cd92681-f075-4c45-a457-0ad6b6180533"
+  - "recruiting2.ultipro.com:ALZ1000ALZD:8fe6e004-a2b4-4c6f-b43f-6275765c4462:15158290-fea2-4511-a2b8-e0c2250b621d,2230c156-380d-4643-9cf6-0fa81cc945a5,22c2ee8c-f4be-47b3-9dda-4ceda1a883a6,46088252-2736-4afb-a708-c333741bbc4e,50f46805-49e4-4487-aadd-6dbb5893d1e5,6238147e-bf35-4384-af1a-7f3249892ee4,6b31140f-edb7-4c10-a6ad-067caf122b15,a53b51c7-b9f1-4eda-957e-d0eee90b5f2c,a6d0d625-8e6f-44ed-81b3-2f46a9690d64,e7c2c823-4f2c-4f65-a3ac-62462899947b,f004438a-5032-4753-90c5-cbf35e236a09,f389f560-eed8-4de2-93fb-aa9f4e3376d5"
+  - "recruiting2.ultipro.com:ARI1001CARD:08457b95-62c6-4ca0-a292-fa1d2a8ce4ca:96ecaf3f-49e3-4b7b-acb6-2102d30d1e90"
+  - "recruiting2.ultipro.com:ASI1002AAMF:9e5e0e8e-237d-4ca6-91c0-a4f1fdd16163:3ebc0618-dada-4667-a839-351eb19e3ea0"
+  - "recruiting2.ultipro.com:ASS1017ASTER:cb3f1466-c8cf-441b-9530-aca9a6e82438:1a5e22bd-b690-46df-8902-f76a1703a803,f4079925-cb7d-4fe2-9d63-a88a6b7d51ab"
+  - "recruiting2.ultipro.com:BAK1000:2f6b40a8-4e29-e740-a3db-cb1a1e4563b8:98178e34-23e6-4b8b-a3a2-0310042716bd"
+  - "recruiting2.ultipro.com:BAN1020BOTS:5bf89228-0bc9-4e9a-b678-e64e54593ec8:b1722fd6-ffac-4462-8639-38189a58470e"
+
 # --- paycom : pages d'offres publiques paycomonline.net ---
 # robots: Disallow / mais Allow /v4/ats/web.php/portal/ (fiche autorisee,
 # regle du plus-long-prefixe RFC 9309). Pas de liste publique -> board =

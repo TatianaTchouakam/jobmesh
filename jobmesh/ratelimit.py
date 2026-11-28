@@ -165,7 +165,7 @@ class ClusterLimiter:
 _DEFAULT_INTERVALS = {"workday": 2.0, "careerplug": 0.4, "paylocity": 1.0}
 # Clusters are separate hosts with separate limits, so several can be read at
 # once while each one stays strictly paced (one request at a time).
-_DEFAULT_PARALLEL = {"workday": 4}
+_DEFAULT_PARALLEL = {"workday": 4, "ultipro": 3}
 
 _LIMITERS: dict[str, ClusterLimiter] = {}
 _LIMITERS_LOCK = threading.Lock()
