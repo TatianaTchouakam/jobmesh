@@ -10,8 +10,9 @@ See also: [README.md](README.md) (architecture & quickstart) and
 - **Frontend:** one static `jobmesh/web/index.html`, no build step; libraries
   are vendored locally in `jobmesh/web/vendor/` (d3, topojson-client, pdf.js +
   worker, countries-110m.json) — **no CDN, no npm**.
-- **Connectors:** 45 connector modules, 35 active source platforms (config in
-  `config/companies.yaml`).
+- **Connectors:** 105 connector modules; 72 of the 78 required platforms live
+  plus bonus sources (94 platforms with open jobs), 11,000+ employer boards
+  (config in `config/companies.yaml`, registry in `config/sources.yaml`).
 
 ## Deployment
 
@@ -19,9 +20,16 @@ See also: [README.md](README.md) (architecture & quickstart) and
 - **Build:** `pip install -r requirements.txt` (the index is **not** rebuilt at build; a background thread ingests at runtime onto the disk).
 - **Start:** `uvicorn jobmesh.api:app --host 0.0.0.0 --port $PORT`
 - **Database:** `jobmesh.db` (SQLite) lives on the **persistent disk** (`JOBMESH_DB=/var/data/jobmesh.db`), so the index **survives redeploys**; a background thread refreshes it every `INGEST_INTERVAL_HOURS` (4) with per-chunk commits.
-- **Domain:** `jobmesh.world` (registrar IONOS) → DNS pointed at Render.
-- **Keep-alive:** a free **UptimeRobot** monitor pings the service every 5 min
-  so the free instance does not spin down (avoids cold-start latency).
+- **Domain:** `jobmesh.world` → DNS pointed at Render.
+- **Deploys:** a push to `main` redeploys automatically. Because the index sits
+  on a persistent disk, Render restarts the instance in place (about 20 s of
+  downtime); schema migrations run in the background after start-up, so the API
+  answers immediately. Do not deploy while `/stats` shows `"ingesting": true`.
+- **Backups:** Render snapshots the persistent disk automatically every day
+  (restorable from the dashboard). For an off-site copy, run
+  `sqlite3 /var/data/jobmesh.db ".backup /var/data/jobmesh-backup.db"` in the
+  Render Shell and download it. The index can also be rebuilt from scratch
+  with one ingest, since every record comes from public sources.
 
 ### Run it locally / take over
 ```bash
@@ -29,11 +37,14 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m jobmesh.cli ingest        # build the index
 uvicorn jobmesh.api:app --reload    # serve API + UI at http://127.0.0.1:8000
-python -m pytest -q                 # 40+ offline tests
+python -m pytest -q                 # 270+ offline tests (no network)
 ```
-Keep the index fresh automatically: set `INGEST_INTERVAL_HOURS` (the Render
-blueprint ships `6`) and the app re-ingests on that cadence from a background
-thread, guarded by a single-host lock. `/status` and the home page show the
+Keep the index fresh automatically: set `INGEST_INTERVAL_HOURS` (production
+uses `4`) and the app re-ingests on that cadence from a background thread,
+guarded by a single-host lock. The largest platforms are read in rotating
+shards (Workday 1/6, Greenhouse, Ashby, SmartRecruiters, JOIN and iCIMS 1/3,
+UltiPro 1/2) so a cycle stays short while every board is still refreshed at
+least once a day. `/status` and the home page show the
 last refresh. A fetch failure is logged, never treated as all-jobs-closed.
 (An external cron / Render Cron Job works too.)
 **Add a platform** = one `Connector` subclass + one line in
@@ -41,28 +52,30 @@ last refresh. A fetch failure is logged, never treated as all-jobs-closed.
 
 ## Operating costs
 
-| Item | Plan | Cost |
+Estimated cost for a new owner to run the service, at public list prices:
+
+| Item | What is needed | Estimated cost |
 |---|---|---|
-| Hosting (Render web service) | Standard, 2 GB, always on | **≈ $25 / month** |
-| Persistent disk (Render, 10 GB) | $0.25 / GB·month | **≈ $2.5 / month** |
-| Domain `jobmesh.world` (IONOS) | Annual | **≈ €10–15 / year** |
+| Web service | 1 instance, 2 GB RAM, always on (Render Standard or equivalent) | ≈ $25 / month |
+| Persistent disk | 10 GB for the SQLite index | ≈ $2.50 / month |
+| Domain | any registrar | ≈ $1 / month |
+| Data | public APIs, feeds and posting pages | $0 |
+| **Total** | | **≈ $30 / month** |
 
-> It also runs on the **Free** plan (512 MB): set `INGEST_WORKERS=2` and
-> `INGEST_MAX_BOARDS` low so the ingest fits; the only trade-off is a smaller
-> catalogue. The Standard plan is only for a bigger index and headroom.
-| Data providers | Public APIs / feeds | **$0** |
-| **Total** | | **≈ $0 / month + domain** |
-
-Optional upgrade: Render **Starter ≈ $7/month** removes the free-tier
-cold-start entirely (not required — UptimeRobot already mitigates it).
+> A smaller index also runs on a 512 MB instance: set `INGEST_WORKERS=2` and
+> `INGEST_MAX_BOARDS` low so the ingest fits. 2 GB gives headroom for the
+> full index and the search load.
 
 ## External service & data dependencies
 
-- **Runtime services:** Render (hosting), IONOS (domain/DNS), UptimeRobot
-  (uptime ping). No paid third-party data provider.
-- **Data sources:** each platform's **public API or RSS/XML feed**, or the
-  schema.org `JobPosting` JSON-LD that sites publish for Google for Jobs. No
-  login-walled data, no scraping behind authentication.
+- **Runtime services:** Render (hosting, disk snapshots), a domain registrar
+  (DNS). No paid third-party data provider.
+- **Data sources:** each platform's **public API or RSS/XML feed**, the
+  schema.org `JobPosting` data that sites publish for search engines, or a
+  public posting page. Every request identifies itself as `JobmeshBot` with a
+  contact URL, follows robots.txt and is paced per host (shared hosts such as
+  Workday clusters get one request at a time, with an automatic slow-down on
+  HTTP 429). No login-walled data, no anti-bot bypass.
 - **No key needed for the core:** the large majority of connectors
   (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Personio,
   Workday, BambooHR, Oracle, Rippling, Teamtailor, Eightfold, Breezy, HireHive,
@@ -81,7 +94,20 @@ cold-start entirely (not required — UptimeRobot already mitigates it).
   | `FRANCETRAVAIL_CLIENT_ID`, `FRANCETRAVAIL_CLIENT_SECRET` | France Travail (not currently wired) |
 
 - **Tunables** (env vars, optional): `SMARTJOBBOARD_MAX_JOBS`,
-  `SMARTJOBBOARD_WORKERS` — caps for the SmartJobBoard sitemap crawler.
+  `SMARTJOBBOARD_WORKERS` (SmartJobBoard sitemap crawler);
+  `<PLATFORM>_ROTATION_SHARDS` (rotation); `<PLATFORM>_MIN_INTERVAL` and
+  `<PLATFORM>_MAX_PARALLEL_CLUSTERS` (pacing); `WORKDAY_MAX_PAGES`,
+  `ORACLE_MAX_PAGES` (page caps per board).
+
+## Monitoring
+
+- `/health` — liveness (used by Render's health check).
+- `/stats` — totals, last refresh, cycle duration, failed sources, rotation,
+  and **freshness**: the share of open postings re-checked at their source
+  within 24 h, 72 h and 7 days.
+- `/coverage` — per platform: open jobs, boards, last run, boards ok / failed /
+  rate-limited. `/sources` — the 78 required platforms with status and, for
+  each non-live one, the documented reason. `/status` — the same, as a page.
 
 ## Where things live
 
