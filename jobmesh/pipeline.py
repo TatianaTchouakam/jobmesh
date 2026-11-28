@@ -40,7 +40,7 @@ _TRANSIENT_STATUS = {429, 500, 502, 503, 504}
 # the board later in the cycle, never in a burst.
 # Long enough for a throttled cluster to recover (servers often lock a
 # client out for a few minutes, not seconds).
-_RL_BACKOFF = [60.0, 120.0, 240.0]
+_RL_BACKOFF = [30.0, 60.0]
 
 
 def _is_transient(exc: Exception) -> bool:

@@ -75,9 +75,9 @@ class ClusterLimiter:
     # Adaptive pacing: when a cluster answers 429 we slow down *that* cluster
     # (longer interval + a cool-down pause), and only speed back up slowly
     # after a run of successes. We always wait at least what the server asked.
-    MAX_INTERVAL = 10.0
-    BASE_COOLDOWN = 30.0
-    MAX_COOLDOWN = 300.0
+    MAX_INTERVAL = 6.0
+    BASE_COOLDOWN = 5.0
+    MAX_COOLDOWN = 60.0
 
     def __init__(self, min_interval: float = 1.5, max_parallel_clusters: int = 2):
         self.min_interval = max(0.0, float(min_interval))
@@ -98,7 +98,7 @@ class ClusterLimiter:
         """Record a 429 from ``cluster_key``: pause it and widen its spacing.
 
         The pause is the server's Retry-After when given, and never shorter
-        than an exponential cool-down (30 s, 60 s, ... capped at 5 min).
+        than an exponential cool-down (5 s, 10 s, ... capped at 1 min).
         Returns the pause in seconds.
         """
         with self._registry_lock:

@@ -46,11 +46,14 @@ USER_AGENT = "JobmeshBot/1.0 (+https://jobmesh.world)"
 TIMEOUT = 25
 # 429s tolerated per page (each followed by a cluster cool-down) before
 # the board is set aside for later in the cycle.
-RL_PAGE_RETRIES = int(os.getenv("WORKDAY_RL_PAGE_RETRIES", "2"))
+RL_PAGE_RETRIES = int(os.getenv("WORKDAY_RL_PAGE_RETRIES", "1"))
+# Wall-clock budget for one board. A board that cannot be read in time (a
+# throttled cluster) is set aside instead of holding up the whole cycle.
+BOARD_BUDGET_S = float(os.getenv("WORKDAY_BOARD_BUDGET_S", "240"))
 PAGE = 20          # Workday caps the page size at 20.
-# Read a board in full, up to Workday's own 2,000-result ceiling per search
-# (100 pages of 20). Tunable with WORKDAY_MAX_PAGES.
-MAX_PAGES = int(os.getenv("WORKDAY_MAX_PAGES", "100"))
+# Up to 1,000 postings per board per run (50 pages of 20); Workday's own
+# ceiling is 2,000. Tunable with WORKDAY_MAX_PAGES.
+MAX_PAGES = int(os.getenv("WORKDAY_MAX_PAGES", "50"))
 
 
 _REQ_ID = re.compile(r"^[A-Za-z]{0,8}[-_ ]?\d[\w.-]*$")
@@ -101,7 +104,12 @@ class WorkdayConnector(Connector):
         jobs: list[Job] = []
         offset = 0
         total = None
+        started = time.monotonic()
         for _ in range(MAX_PAGES):
+            if time.monotonic() - started > BOARD_BUDGET_S:
+                # Never return a partial board (it would close real postings):
+                # set the whole board aside for later instead.
+                raise RateLimited("rate limited: board time budget exceeded")
             data = self._post_page(url, offset)
             batch = data.get("jobPostings") or []
             if not batch:

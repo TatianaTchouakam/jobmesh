@@ -326,3 +326,14 @@ def test_workday_reads_past_the_first_page(monkeypatch):
     jobs = wd.WorkdayConnector("acme:wd5:AcmeCareers:Acme").fetch()
     assert len(jobs) == 45 and len({j.uid for j in jobs}) == 45
     assert pages == [0, 20, 40]
+
+
+def test_workday_board_over_time_budget_is_set_aside(monkeypatch):
+    """A board that runs past its budget is deferred whole, never returned
+    partially (a partial board would close real postings)."""
+    from jobmesh.connectors import workday as wd
+    monkeypatch.setenv("WORKDAY_MIN_INTERVAL", "0")
+    monkeypatch.setattr(wd, "BOARD_BUDGET_S", -1.0)
+    reset_limiters()
+    with pytest.raises(RateLimited):
+        wd.WorkdayConnector("acme:wd5:AcmeCareers:Acme").fetch()
