@@ -20,18 +20,21 @@ reads each field from a few likely names.
 
 from __future__ import annotations
 
+import os
+
 import requests
 
 from ..models import Job, now_iso
 from ..normalize import detect_remote, make_dedup_key
 from .base import Connector
 
-USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-              "AppleWebKit/537.36 (KHTML, like Gecko) "
-              "Chrome/125.0.0.0 Safari/537.36")
+# An honest, identifiable client name -- no browser impersonation.
+USER_AGENT = "JobmeshBot/1.0 (+https://jobmesh.world)"
 TIMEOUT = 30
 PAGE = 200
-MAX_PAGES = 12
+# Large employers publish 10,000+ requisitions (e.g. hotel groups); read them
+# in full. Tunable with ORACLE_MAX_PAGES.
+MAX_PAGES = int(os.getenv("ORACLE_MAX_PAGES", "100"))
 
 
 def _first(d: dict, *keys):
