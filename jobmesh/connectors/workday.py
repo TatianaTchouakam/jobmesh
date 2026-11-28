@@ -31,6 +31,7 @@ parse error.
 from __future__ import annotations
 
 import os
+import re
 import time
 
 import requests
@@ -40,15 +41,34 @@ from ..normalize import detect_remote, make_dedup_key
 from ..ratelimit import get_limiter, parse_retry_after, RateLimited
 from .base import Connector
 
-USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-              "AppleWebKit/537.36 (KHTML, like Gecko) "
-              "Chrome/125.0.0.0 Safari/537.36")
+# An honest, identifiable client name -- no browser impersonation.
+USER_AGENT = "JobmeshBot/1.0 (+https://jobmesh.world)"
 TIMEOUT = 25
 # 429s tolerated per page (each followed by a cluster cool-down) before
 # the board is set aside for later in the cycle.
 RL_PAGE_RETRIES = int(os.getenv("WORKDAY_RL_PAGE_RETRIES", "2"))
 PAGE = 20          # Workday caps the page size at 20.
-MAX_PAGES = 15     # Safety cap: at most 300 postings per board per run.
+# Read a board in full, up to Workday's own 2,000-result ceiling per search
+# (100 pages of 20). Tunable with WORKDAY_MAX_PAGES.
+MAX_PAGES = int(os.getenv("WORKDAY_MAX_PAGES", "100"))
+
+
+_REQ_ID = re.compile(r"^[A-Za-z]{0,8}[-_ ]?\d[\w.-]*$")
+
+
+def _job_id(bullets: list, path: str) -> str | None:
+    """The posting's requisition id.
+
+    Most sites put it in ``bulletFields``, but not always first: some lead
+    with the job type ("Permanent", "Full time"), which would merge every
+    posting of the board into one. Take the first bullet that looks like an
+    id (letters then digits, e.g. ``JR-71353`` or ``R0123``); otherwise fall
+    back to the posting path, which is unique per job.
+    """
+    for b in bullets:
+        if isinstance(b, str) and _REQ_ID.match(b.strip()):
+            return b.strip()
+    return path or None
 
 
 class WorkdayConnector(Connector):
@@ -80,6 +100,7 @@ class WorkdayConnector(Connector):
         at = now_iso()
         jobs: list[Job] = []
         offset = 0
+        total = None
         for _ in range(MAX_PAGES):
             data = self._post_page(url, offset)
             batch = data.get("jobPostings") or []
@@ -87,7 +108,11 @@ class WorkdayConnector(Connector):
                 break
             jobs.extend(self._to_job(j, at) for j in batch)
             offset += PAGE
-            if offset >= (data.get("total") or 0):
+            # Workday reports the real total on the first page only; later
+            # pages say 0, so keep the first figure for the stop condition.
+            if total is None:
+                total = data.get("total") or 0
+            if len(batch) < PAGE or (total and offset >= total):
                 break
         return jobs
 
@@ -143,8 +168,7 @@ class WorkdayConnector(Connector):
         # Human-facing careers URL for this posting.
         url = f"{self._base}/en-US/{self.site}{path}" if path else self._base
         # req id lives in bulletFields on most sites; else fall back to path.
-        bullets = d.get("bulletFields") or []
-        job_id = (bullets[0] if bullets else None) or path or title
+        job_id = _job_id(d.get("bulletFields") or [], path) or title
         return Job(
             source_platform=self.platform, source_board=self.board,
             source_job_id=str(job_id),

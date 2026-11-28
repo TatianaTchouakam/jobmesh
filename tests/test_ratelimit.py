@@ -297,3 +297,32 @@ def test_workday_retries_the_same_page_after_a_429(fake_server, monkeypatch):
     jobs = _workday_pointing_at(base).fetch()
     assert len(jobs) == 1
     assert _Handler._seen == 2       # retried in place, no whole-board restart
+
+
+# ------------------------------------------------ Workday paging and job ids
+def test_workday_job_id_skips_job_type_bullets():
+    from jobmesh.connectors.workday import _job_id
+    assert _job_id(["Permanent", "JR-71353"], "/job/x_JR-71353") == "JR-71353"
+    assert _job_id(["R0123456"], "/job/y") == "R0123456"
+    assert _job_id(["Full time"], "/job/z_123") == "/job/z_123"
+    assert _job_id([], "/job/w") == "/job/w"
+
+
+def test_workday_reads_past_the_first_page(monkeypatch):
+    """Workday gives the real total on page 1 only (later pages say 0)."""
+    from jobmesh.connectors import workday as wd
+    monkeypatch.setenv("WORKDAY_MIN_INTERVAL", "0")
+    reset_limiters()
+    pages = []
+
+    def fake_post(self, url, offset):
+        pages.append(offset)
+        n = min(wd.PAGE, 45 - offset)
+        return {"total": 45 if offset == 0 else 0, "jobPostings": [
+            {"title": f"Role {offset + i}", "externalPath": f"/job/p_{offset + i}",
+             "bulletFields": ["Permanent", f"JR-{offset + i}"]} for i in range(n)]}
+
+    monkeypatch.setattr(wd.WorkdayConnector, "_post_page", fake_post)
+    jobs = wd.WorkdayConnector("acme:wd5:AcmeCareers:Acme").fetch()
+    assert len(jobs) == 45 and len({j.uid for j in jobs}) == 45
+    assert pages == [0, 20, 40]

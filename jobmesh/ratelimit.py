@@ -163,6 +163,9 @@ class ClusterLimiter:
 # Per-platform default pacing (seconds between same-host requests). Page-per-job
 # platforms (CareerPlug) use a lighter pace than Workday's cluster API.
 _DEFAULT_INTERVALS = {"workday": 2.0, "careerplug": 0.4, "paylocity": 1.0}
+# Clusters are separate hosts with separate limits, so several can be read at
+# once while each one stays strictly paced (one request at a time).
+_DEFAULT_PARALLEL = {"workday": 4}
 
 _LIMITERS: dict[str, ClusterLimiter] = {}
 _LIMITERS_LOCK = threading.Lock()
@@ -184,7 +187,8 @@ def get_limiter(name: str) -> ClusterLimiter:
                                  os.getenv("CLUSTER_MIN_INTERVAL",
                                            str(_DEFAULT_INTERVALS.get(name, 1.5)))))
             mp = int(os.getenv(f"{up}_MAX_PARALLEL_CLUSTERS",
-                               os.getenv("CLUSTER_MAX_PARALLEL", "2")))
+                               os.getenv("CLUSTER_MAX_PARALLEL",
+                                         str(_DEFAULT_PARALLEL.get(name, 2)))))
             lim = ClusterLimiter(mi, mp)
             _LIMITERS[name] = lim
         return lim
