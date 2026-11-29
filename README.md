@@ -190,7 +190,7 @@ Scheduling locally (hourly example):
 | ATS platforms (Greenhouse, SmartRecruiters, Lever, Ashby, Workable, Workday, Oracle, …) | ✅ 50 live of the 58 required |
 | Job board platforms (SmartJobBoard, Niceboard, JobBoardFire, Artha, …) | ✅ 17 live of the 20 required |
 | National employment agencies (🇩🇪 Bundesagentur für Arbeit, 🇸🇪 Sweden JobTech) | ✅ 2 live |
-| Extra sources beyond the required 78 | ✅ 36 bonus (arbeitnow, remote boards, national feeds, …) |
+| Extra sources beyond the required 78 | ✅ 45 bonus (national portals, remote boards, regional ATS such as Gupy for Brazil, …) |
 | Full checklist vs the 78 required platforms | 📋 see **[COVERAGE.md](COVERAGE.md)** |
 
 Most sources are official public **APIs or feeds** (REST / RSS); a few read the
@@ -271,7 +271,7 @@ use DNS authentication and rename to `world.jobmesh/jobmesh`.
 python -m pytest -q
 ```
 
-300 offline tests cover normalization, the storage logic (change detection,
+304 offline tests cover normalization, the storage logic (change detection,
 closing absent postings, and that a failed fetch never closes listings), rate
 limiting and rotation, the API, search and exports, and the field mapping of
 the connectors. They run in under a minute with no network: the suite seeds
