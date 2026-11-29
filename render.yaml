@@ -31,8 +31,10 @@ services:
         sync: false
       - key: JOBMESH_DB            # SQLite path on the persistent disk
         value: "/var/data/jobmesh.db"
-      - key: INGEST_MAX_BOARDS     # per-platform board cap; high on the 2 GB Standard plan
-        value: "3000"
+      - key: INGEST_MAX_BOARDS     # per-platform board cap (rotation spreads the big ones)
+        value: "6000"
+      - key: MALLOC_ARENA_MAX      # fewer malloc arenas: keeps a threaded ingest's memory from fragmenting
+        value: "2"
       - key: INGEST_INTERVAL_HOURS  # background self-refresh cadence (hours)
         value: "4"
       - key: INGEST_WORKERS         # fetch concurrency — 2 GB Standard plan allows more

@@ -18,6 +18,8 @@ from email.utils import parsedate_to_datetime
 _TAG_RE = re.compile(r"<[^>]+>")
 # Collapses runs of whitespace into a single space.
 _WS_RE = re.compile(r"\s+")
+# Descriptions longer than this are cut at a word boundary (about 3,000 words).
+MAX_DESCRIPTION_CHARS = 20000
 
 # Words that signal a remote role when they appear in the location text.
 _REMOTE_HINTS = ("remote", "anywhere", "work from home", "wfh", "distributed")
@@ -35,8 +37,10 @@ def html_to_text(raw: Optional[str]) -> Optional[str]:
     text = html.unescape(raw)          # &lt;p&gt; -> <p>
     text = _TAG_RE.sub(" ", text)      # <p> -> (space)
     text = html.unescape(text)         # decode any entities the tags hid
-    text = _WS_RE.sub(" ", text)
-    return text.strip() or None
+    text = _WS_RE.sub(" ", text).strip()
+    if len(text) > MAX_DESCRIPTION_CHARS:     # keeps memory and the index lean
+        text = text[:MAX_DESCRIPTION_CHARS].rsplit(" ", 1)[0] + " …"
+    return text or None
 
 
 def detect_remote(location: Optional[str]) -> Optional[bool]:

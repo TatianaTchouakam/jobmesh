@@ -87,7 +87,8 @@ def home() -> FileResponse:
 
 
 @app.get("/health")
-def health() -> dict:
+async def health() -> dict:
+    # async: answered on the event loop, never queued behind busy worker threads
     return {"status": "ok"}
 
 
@@ -1010,8 +1011,21 @@ def _maybe_start_refresher() -> None:
         # persisted last_ingest_finished, so a redeploy no longer resets the
         # clock and skips the ingest forever.
         first_wait = _initial_refresh_wait(interval)
+        # Safety net: if the last cycle finished but its headline numbers were
+        # never cached (the instance restarted right after it), compute them
+        # now instead of showing stale counts until the next cycle.
+        try:
+            time.sleep(60)
+            with storage.session(DB_PATH) as conn:
+                done = storage.get_meta(conn, "last_ingest_finished") or ""
+                cached = storage.get_meta(conn, "stats_cache_at") or ""
+                if done and cached < done:
+                    storage.refresh_stats_cache(conn)
+                    log.info("headline stats cache rebuilt after restart")
+        except Exception as exc:  # pragma: no cover - best effort
+            log.warning("stats cache rebuild failed: %s", exc)
         log.info("first scheduled index refresh in ~%d s", int(first_wait))
-        time.sleep(first_wait)
+        time.sleep(max(0, first_wait - 60))
         while True:
             try:
                 with ingest_lock() as acquired:
@@ -1033,13 +1047,15 @@ def _maybe_start_refresher() -> None:
                             results = _ingest(conn, run_boards)
                             storage.record_ingest_run(
                                 conn, results, started, time.time())
-                            # Refresh query-planner stats and the headline-stats
-                            # cache so /stats and search stay fast after a cycle.
+                            # Headline numbers first (they are what people see),
+                            # then the query-planner refresh.
+                            conn.commit()
+                            storage.refresh_stats_cache(conn)
+                            conn.commit()
                             try:
                                 conn.execute("PRAGMA optimize")
                             except Exception:
                                 pass
-                            storage.refresh_stats_cache(conn)
                         try:
                             from .exportfiles import write_gz_exports, write_sitemaps
                             write_gz_exports(DB_PATH, EXPORT_DIR, _CSV_COLS)

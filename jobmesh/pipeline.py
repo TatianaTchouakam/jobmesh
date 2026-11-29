@@ -6,6 +6,7 @@ one board is logged and skipped, and never closes that board's listings.
 
 from __future__ import annotations
 
+import gc
 import logging
 import os
 import time
@@ -217,6 +218,8 @@ def _run_ingest(conn, boards: dict[str, list[str]]) -> list[BoardResult]:
                 else:
                     results.append(_store(platform, board, jobs, error))
         conn.commit()  # persist this chunk; the executor's buffered results free here
+        del batch
+        gc.collect()   # large boards (hundreds of thousands of postings) free promptly
     if skipped:
         log.info("time budget reached: %d boards left for a later cycle", skipped)
     _drain_deferred(conn, deferred, results, _store, workers,

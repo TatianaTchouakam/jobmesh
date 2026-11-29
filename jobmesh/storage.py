@@ -963,7 +963,11 @@ def refresh_stats_cache(conn: sqlite3.Connection) -> dict:
     """Recompute the headline aggregates and cache them in meta (JSON)."""
     agg = compute_stats_aggregates(conn)
     set_meta(conn, "stats_cache", json.dumps(agg))
-    refresh_coverage_cache(conn)
+    set_meta(conn, "stats_cache_at", now_iso())
+    try:
+        refresh_coverage_cache(conn)
+    except Exception as exc:  # the headline numbers above are already saved
+        log.warning("coverage cache refresh failed: %s", exc)
     return agg
 
 
