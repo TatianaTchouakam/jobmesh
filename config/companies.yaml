@@ -18743,6 +18743,10 @@ sitemapjsonld:
 # robots autorise /jobs et /jobs/{id} (interdits: /apps/ /j/ /jobs.js).
 # Liste serveur /jobs (paginee) -> liens /jobs/{id} -> JSON-LD JobPosting.
 # board = sous-domaine. Debit poli par hote. Verifies live 26/11/2026 (offres>0).
+  # TanitJobs — board emploi national (Tunisie). robots 'Allow: /' (seul /admin etc.
+  # interdit) ; sitemap ~2,9k fiches /job/{id}/{slug}/ avec JobPosting JSON-LD rendu
+  # serveur, employeur reel par offre, keyless. Verifie live 29/11/2026 (offres ouvertes).
+  - "https://www.tanitjobs.com/sitemap.xml"
 careerplug:
   - comforcarecareers
   - diesel-barbershop-careers
