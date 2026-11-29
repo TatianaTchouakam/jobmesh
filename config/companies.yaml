@@ -18686,6 +18686,11 @@ jobfeed:
   - https://scottmfrc.jobboardhq.com/jobs.xml
   - https://tokiomarinegroup.jobboardhq.com/jobs.xml
   - https://vandenberg.jobboardhq.com/jobs.xml
+  # --- +4 boards Wiley Madgex ajoutes le 29/11/2026, verifies live (offres>0) ---
+  - https://jobs.bmj.com/jobsrss/
+  - https://jobs.rsc.org/jobsrss/
+  - https://jobs.economist.com/jobsrss/
+  - https://jobs.chronicle.com/jobsrss/
 sitemapjsonld:
   # EDJOIN — portail emploi education publique (Californie). robots Allow: /,
   # sitemap -> /sitemap/jobs/1 (~14,6k offres), JobPosting JSON-LD rendu serveur
