@@ -96,6 +96,16 @@ CREATE TABLE IF NOT EXISTS meta (
     key   TEXT PRIMARY KEY,
     value TEXT
 );
+
+-- Career pages and job boards added by people through /add (or the API).
+-- Merged into the scheduled refresh alongside config/companies.yaml.
+CREATE TABLE IF NOT EXISTS user_sources (
+    platform  TEXT NOT NULL,
+    board     TEXT NOT NULL,
+    url       TEXT,
+    added_at  TEXT,
+    PRIMARY KEY (platform, board)
+);
 """
 
 
@@ -1224,3 +1234,39 @@ def last_fetch_by_platform(conn: sqlite3.Connection, status: str = "success"):
         "SELECT platform, MAX(ran_at) AS last FROM fetch_log "
         "WHERE status = ? GROUP BY platform", (status,)).fetchall()
     return {r["platform"]: r["last"] for r in rows if r["last"]}
+
+
+# -- sources added by people ----------------------------------------------
+
+def add_user_source(conn: sqlite3.Connection, platform: str, board: str, url: str) -> None:
+    conn.execute(
+        "INSERT OR IGNORE INTO user_sources (platform, board, url, added_at) "
+        "VALUES (?,?,?,?)", (platform, board, url, now_iso()))
+    conn.commit()
+
+
+def user_sources(conn: sqlite3.Connection) -> dict[str, list[str]]:
+    """{platform: [board, ...]} for every source added through /add."""
+    out: dict[str, list[str]] = {}
+    for r in conn.execute("SELECT platform, board FROM user_sources ORDER BY added_at"):
+        out.setdefault(r["platform"], []).append(r["board"])
+    return out
+
+
+def count_user_sources(conn: sqlite3.Connection) -> int:
+    return conn.execute("SELECT COUNT(*) FROM user_sources").fetchone()[0]
+
+
+def open_count_for_board(conn: sqlite3.Connection, platform: str, board: str) -> int:
+    return conn.execute(
+        "SELECT COUNT(*) FROM jobs WHERE source_platform=? AND source_board=? AND is_open=1",
+        (platform, board)).fetchone()[0]
+
+
+def merge_boards(base: dict[str, list[str]], extra: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Config boards plus added ones, without duplicates (config order first)."""
+    out = {p: list(bl) for p, bl in base.items()}
+    for p, bl in extra.items():
+        have = set(out.get(p, []))
+        out.setdefault(p, []).extend(b for b in bl if b not in have)
+    return out

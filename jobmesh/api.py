@@ -286,6 +286,98 @@ def status_page() -> FileResponse:
     return FileResponse(os.path.join(WEB_DIR, "status.html"))
 
 
+@app.get("/add", include_in_schema=False)
+def add_page() -> FileResponse:
+    """Page where anyone can add a company career page or job board."""
+    return FileResponse(os.path.join(WEB_DIR, "add.html"))
+
+
+class AddSourceIn(BaseModel):
+    url: str = Field(..., max_length=500,
+                     description="Public URL of a company career page or job board, "
+                                 "e.g. https://jobs.lever.co/acme")
+
+
+_ADD_WINDOW_S = 3600
+_ADD_PER_IP = 10
+_ADD_MAX_SOURCES = 5000
+_ADD_FETCH_TIMEOUT_S = 150
+_add_hits: dict = {}
+
+
+@app.post("/sources/add", tags=["sources"])
+def add_source(body: AddSourceIn, request: Request) -> JSONResponse:
+    """Add a company career page or job board by its public URL.
+
+    Jobmesh recognises the hiring platform, reads the board once (same public
+    route, robots rules and pacing as the scheduled refresh), stores its open
+    jobs and keeps the board in every later refresh. Returns the platform, the
+    board token and the open jobs found. Already-indexed boards are reported
+    as such. Limited to 10 additions per hour per client.
+    """
+    from concurrent.futures import ThreadPoolExecutor, TimeoutError as _Timeout
+    from .addsource import detect, SUPPORTED
+    from .config import load_boards
+    from .connectors import build_connector
+
+    found = detect(body.url)
+    if not found:
+        return JSONResponse(status_code=422, content={
+            "status": "unsupported",
+            "detail": "This link is not a career page on a supported platform.",
+            "supported_platforms": SUPPORTED})
+    platform, board = found
+
+    with storage.session(DB_PATH) as conn:
+        known = board in load_boards().get(platform, []) or \
+            board in storage.user_sources(conn).get(platform, [])
+        if known:
+            return JSONResponse(content={
+                "status": "already_indexed", "platform": platform, "board": board,
+                "open_jobs": storage.open_count_for_board(conn, platform, board)})
+        if storage.count_user_sources(conn) >= _ADD_MAX_SOURCES:
+            return JSONResponse(status_code=503, content={
+                "status": "full", "detail": "Additions are paused for now."})
+
+    ip = request.client.host if request.client else "?"
+    now = _time.time()
+    hits = [t for t in _add_hits.get(ip, []) if now - t < _ADD_WINDOW_S]
+    if len(hits) >= _ADD_PER_IP:
+        return JSONResponse(status_code=429, content={
+            "status": "rate_limited", "detail": "Too many additions; try again later."})
+    _add_hits[ip] = hits + [now]
+
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        jobs = pool.submit(lambda: build_connector(platform, board).fetch()) \
+            .result(timeout=_ADD_FETCH_TIMEOUT_S)
+    except _Timeout:
+        return JSONResponse(status_code=504, content={
+            "status": "timeout", "platform": platform, "board": board,
+            "detail": "The board is slow to answer; please try again later."})
+    except Exception:
+        return JSONResponse(status_code=422, content={
+            "status": "not_found", "platform": platform, "board": board,
+            "detail": "No public job board was found at this address."})
+    finally:
+        pool.shutdown(wait=False)
+    if not jobs:
+        return JSONResponse(status_code=422, content={
+            "status": "no_open_jobs", "platform": platform, "board": board,
+            "detail": "The board answered but has no open jobs right now."})
+
+    with storage.session(DB_PATH) as conn:
+        storage.upsert_jobs(conn, jobs)
+        storage.log_fetch(conn, platform, board, "success", job_count=len(jobs))
+        storage.add_user_source(conn, platform, board, body.url.strip())
+    return JSONResponse(status_code=201, content={
+        "status": "added", "platform": platform, "board": board,
+        "open_jobs": len(jobs),
+        "sample": [{"title": j.title, "location": j.location,
+                    "url": j.source_url} for j in jobs[:5]],
+        "detail": "Added. It is now refreshed automatically with every update."})
+
+
 @app.get("/api", include_in_schema=False)
 def api_page() -> FileResponse:
     """Human-readable API reference page."""
@@ -932,6 +1024,8 @@ def _maybe_start_refresher() -> None:
                             from .rotation import apply_rotation
                             import json as _json
                             idx = int(storage.get_meta(conn, "rotation_index", "0") or "0")
+                            # Sources added through /add are refreshed too.
+                            boards = storage.merge_boards(boards, storage.user_sources(conn))
                             run_boards, rot_info = apply_rotation(boards, idx)
                             storage.set_meta(conn, "rotation_index", str(idx + 1))
                             storage.set_meta(conn, "rotation_info", _json.dumps(rot_info))

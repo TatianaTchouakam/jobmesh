@@ -47,6 +47,11 @@ UltiPro 1/2) so a cycle stays short while every board is still refreshed at
 least once a day. `/status` and the home page show the
 last refresh. A fetch failure is logged, never treated as all-jobs-closed.
 (An external cron / Render Cron Job works too.)
+**Add a board on a supported platform** = paste its public link at
+`/add` (or `POST /sources/add {"url": ...}`): the platform is recognised,
+the board is read once and stored in the `user_sources` table, and every
+later refresh includes it. Boards can also be listed in
+`config/companies.yaml`.
 **Add a platform** = one `Connector` subclass + one line in
 `config/companies.yaml` (details in README).
 

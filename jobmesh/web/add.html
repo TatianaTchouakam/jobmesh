@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobmesh — add a career page</title>
+<meta name="description" content="Add a company career page or job board to Jobmesh. It is read right away and refreshed automatically.">
+<style>
+  :root{--bg:#faf8f3;--panel:#fff;--line:#ece7dc;--text:#1c2030;--muted:#6b7180;--soft:#9aa0ad;
+    --gold1:#e0a52a;--gold2:#c4881a;--green:#1a8a4a;--greenbg:#e8f6ed;--red:#c0392b;--redbg:#fdecea;
+    --blue:#1763c9;--bluebg:#e8f0fd}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#fff6e3 0,rgba(255,246,227,0) 60%),var(--bg);
+    color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5}
+  a{color:var(--gold2);text-decoration:none;font-weight:700}
+  .wrap{max-width:760px;margin:0 auto;padding:40px 22px 70px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{font-weight:900;font-size:20px;letter-spacing:-.02em}.brand .g{color:var(--gold2)}
+  h1{font-size:clamp(24px,3.4vw,34px);font-weight:900;letter-spacing:-.025em;margin:22px 0 6px}
+  .sub{color:var(--muted);font-size:15.5px;margin:0 0 22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(20,25,40,.05)}
+  form{display:flex;gap:10px;flex-wrap:wrap}
+  input{flex:1 1 320px;min-width:0;font:inherit;font-size:15px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--text)}
+  input:focus{outline:2px solid var(--gold1);border-color:transparent}
+  button{font:inherit;font-weight:800;font-size:15px;padding:13px 20px;border:0;border-radius:12px;cursor:pointer;color:#fff;
+    background:linear-gradient(90deg,var(--gold1),var(--gold2))}
+  button[disabled]{opacity:.6;cursor:wait}
+  .ex{color:var(--soft);font-size:13px;margin:10px 0 0}
+  .res{margin-top:18px;padding:16px;border-radius:12px;display:none}
+  .res.ok{display:block;background:var(--greenbg);color:var(--green)}
+  .res.info{display:block;background:var(--bluebg);color:var(--blue)}
+  .res.err{display:block;background:var(--redbg);color:var(--red)}
+  .res ul{margin:10px 0 0;padding-left:18px;color:var(--text)}
+  .plat{margin-top:22px;color:var(--muted);font-size:14px}
+  .chip{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin:3px 4px 0 0;font-size:13px;color:var(--text)}
+  .foot{color:var(--soft);font-size:13px;margin-top:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">Job<span class="g">mesh</span></div>
+    <div><a href="/">&larr; Search</a> &nbsp;·&nbsp; <a href="/status">Status</a> &nbsp;·&nbsp; <a href="/api">API</a></div>
+  </div>
+  <h1>Add a career page</h1>
+  <p class="sub">Paste the link to a company's career page or job board. Jobmesh recognises the hiring platform, reads the open jobs right away, and keeps them up to date with every refresh.</p>
+  <div class="card">
+    <form id="f">
+      <input id="u" type="url" required placeholder="https://jobs.lever.co/company" aria-label="Career page URL">
+      <button id="b" type="submit">Add</button>
+    </form>
+    <p class="ex">Examples: boards.greenhouse.io/<i>company</i> · jobs.ashbyhq.com/<i>company</i> · <i>company</i>.wd5.myworkdayjobs.com/<i>site</i></p>
+    <div id="r" class="res" role="status" aria-live="polite"></div>
+    <div class="plat">Supported here: <span id="p"></span></div>
+  </div>
+  <p class="foot">Developers: <code>POST /sources/add</code> with <code>{"url": "…"}</code> — see the <a href="/docs#/sources/add_source_sources_add_post">API docs</a>. Only public job pages are read, following each site's robots.txt.</p>
+</div>
+<script>
+const PL={greenhouse:"Greenhouse",lever:"Lever",ashby:"Ashby",smartrecruiters:"SmartRecruiters",workable:"Workable",
+  jobvite:"Jobvite",join:"JOIN",recruitee:"Recruitee",personio:"Personio",teamtailor:"Teamtailor",
+  bamboohr:"BambooHR",breezy:"Breezy HR",pinpoint:"Pinpoint",workday:"Workday"};
+document.getElementById("p").innerHTML=Object.values(PL).map(n=>`<span class="chip">${n}</span>`).join("");
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const f=document.getElementById("f"),u=document.getElementById("u"),b=document.getElementById("b"),r=document.getElementById("r");
+f.addEventListener("submit",async e=>{
+  e.preventDefault();b.disabled=true;b.textContent="Reading…";r.className="res info";
+  r.textContent="Reading the board — this can take up to a minute for large employers.";
+  try{
+    const resp=await fetch("/sources/add",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:u.value})});
+    const d=await resp.json();const name=PL[d.platform]||d.platform||"";
+    if(d.status==="added"){
+      r.className="res ok";
+      r.innerHTML=`<b>Added.</b> ${d.open_jobs} open jobs found on ${esc(name)} (${esc(d.board)}). They are searchable now and refreshed automatically.`+
+        `<ul>${(d.sample||[]).map(j=>`<li>${j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>`:esc(j.title)}${j.location?` — ${esc(j.location)}`:""}</li>`).join("")}</ul>`;
+    }else if(d.status==="already_indexed"){
+      r.className="res info";r.innerHTML=`<b>Already indexed.</b> ${esc(name)} board ${esc(d.board)} — ${d.open_jobs} open jobs.`;
+    }else{
+      r.className="res err";r.textContent=d.detail||"Something went wrong.";
+    }
+  }catch(err){r.className="res err";r.textContent="Network error, please try again.";}
+  b.disabled=false;b.textContent="Add";
+});
+</script>
+</body>
+</html>
