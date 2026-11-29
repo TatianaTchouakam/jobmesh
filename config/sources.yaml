@@ -116,6 +116,7 @@ bonus_sources:
   - { name: "jobscore", connector: jobscore, status: ACTIVE, note: "JobScore ATS official feed (not in the 78)" }
   - { name: "jobspresso", connector: jobspresso, status: ACTIVE, note: "Remote tech jobs" }
   - { name: "jobtech", connector: jobtech, status: ACTIVE, note: "Sweden — national portal (Arbetsförmedlingen)" }
+  - { name: "mpsv", connector: mpsv, status: ACTIVE, note: "Czechia — Labour Office open data (data.mpsv.cz)" }
   - { name: "jooble", connector: jooble, status: ACTIVE, note: "Global — job aggregator" }
   - { name: "keka", connector: keka, status: ACTIVE, note: "India — SMB HR suite careers API" }
   - { name: "mycareersfuture", connector: mycareersfuture, status: ACTIVE, note: "Singapore — national portal API" }

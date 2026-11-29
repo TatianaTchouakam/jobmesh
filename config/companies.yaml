@@ -10788,6 +10788,9 @@ reed:
 
 jobtech:
   - all
+# Úřad práce ČR — open data of all published vacancies (data.mpsv.cz), daily.
+mpsv:
+  - all
 
 amazonjobs:
   - all

@@ -70,6 +70,7 @@ from .bundesagentur import BundesagenturConnector
 from .devitjobs import DevITjobsConnector
 from .reliefweb import ReliefWebConnector
 from .jobtech import JobTechConnector
+from .mpsv import MpsvConnector
 from .navno import NavNoConnector
 from .francetravail import FranceTravailConnector
 from .reed import ReedConnector
@@ -178,6 +179,7 @@ REGISTRY: dict[str, type[Connector]] = {
     DevITjobsConnector.platform: DevITjobsConnector,
     ReliefWebConnector.platform: ReliefWebConnector,
     JobTechConnector.platform: JobTechConnector,
+    MpsvConnector.platform: MpsvConnector,
     NavNoConnector.platform: NavNoConnector,
     FranceTravailConnector.platform: FranceTravailConnector,
     ReedConnector.platform: ReedConnector,
