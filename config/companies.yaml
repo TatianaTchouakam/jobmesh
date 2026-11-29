@@ -18632,6 +18632,14 @@ jobfeed:
   - https://work-from-wherever.jobboardly.com/jobs.rss
   # --- +1 board(s) JobBoard.io ajoute(s) le 29/11/2026, verifie(s) live (offres>0) ---
   - https://aiaoregon.jobboard.io/jobs.rss
+  # --- +7 boards jobBoardHQ ajoutes le 29/11/2026, verifies live (offres>0) ---
+  - https://grandforksmfrcjobs.jobboardhq.com/jobs.xml
+  - https://jbcjobs.jobboardhq.com/jobs.xml
+  - https://kadenamfrc.jobboardhq.com/jobs.xml
+  - https://lyntris.jobboardhq.com/jobs.xml
+  - https://scottmfrc.jobboardhq.com/jobs.xml
+  - https://tokiomarinegroup.jobboardhq.com/jobs.xml
+  - https://vandenberg.jobboardhq.com/jobs.xml
 sitemapjsonld:
   # EDJOIN — portail emploi education publique (Californie). robots Allow: /,
   # sitemap -> /sitemap/jobs/1 (~14,6k offres), JobPosting JSON-LD rendu serveur
