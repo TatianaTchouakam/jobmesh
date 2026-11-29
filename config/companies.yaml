@@ -23014,6 +23014,8 @@ exenzo:
 
 # iSolvedHire (isolved Talent Acquisition / ApplicantPro engine) — {tenant}.isolvedhire.com
 # public sitemap.xml + per-posting schema.org JSON-LD; board = tenant subdomain
+  # --- +1 board(s) exenzo ajoute(s) le 29/11/2026, verifie(s) live (offres>0) ---
+  - agconnect
 isolvedhire:
   - isolved
   - halvik             # Halvik   # +employeurs vérifiés via recherche 26 nov. 2026 (offres live), confirmer à l'ingest
