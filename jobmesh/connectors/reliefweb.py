@@ -36,7 +36,7 @@ def _appname() -> str:
 USER_AGENT = "JobmeshBot/0.1 (+https://github.com/TatianaTchouakam/jobmesh)"
 TIMEOUT = 30
 LIMIT = 100
-MAX_PAGES = 10     # bounded: up to ~1,000 most-recent jobs per run
+MAX_PAGES = 40     # up to ~4,000 most-recent jobs per run (the whole open list)
 
 
 def _names(seq) -> str | None:

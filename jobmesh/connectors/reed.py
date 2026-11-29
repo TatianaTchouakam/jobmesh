@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import os
 
+import time
+
 import requests
 from requests.auth import HTTPBasicAuth
 
@@ -27,7 +29,8 @@ API = "https://www.reed.co.uk/api/1.0/search"
 USER_AGENT = "jobmesh/0.1 (+https://jobmesh.world; job index; contact via site)"
 TIMEOUT = 30
 PAGE = 100          # Reed's max per request
-MAX_PAGES = 5       # bounded: up to ~500 most-recent postings per run
+MAX_PAGES = 50      # up to ~5,000 most-recent postings per run
+PAUSE = 0.5         # seconds between pages
 
 
 def _key() -> str:
@@ -56,6 +59,8 @@ class ReedConnector(Connector):
             # `board` can carry an optional keyword filter; "all" = no filter.
             if self.board and self.board != "all":
                 params["keywords"] = self.board
+            if page:
+                time.sleep(PAUSE)
             r = self._session.get(API, params=params, auth=auth, timeout=TIMEOUT)
             r.raise_for_status()
             results = (r.json() or {}).get("results") or []
