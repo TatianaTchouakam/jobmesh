@@ -18630,6 +18630,8 @@ jobfeed:
   - https://sports-analytics-jobs.jobboardly.com/jobs.rss
   - https://welcometomemphis-jobsboard.jobboardly.com/jobs.rss
   - https://work-from-wherever.jobboardly.com/jobs.rss
+  # --- +1 board(s) JobBoard.io ajoute(s) le 29/11/2026, verifie(s) live (offres>0) ---
+  - https://aiaoregon.jobboard.io/jobs.rss
 sitemapjsonld:
   # EDJOIN — portail emploi education publique (Californie). robots Allow: /,
   # sitemap -> /sitemap/jobs/1 (~14,6k offres), JobPosting JSON-LD rendu serveur
