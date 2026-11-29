@@ -2,6 +2,8 @@
 
 **A unified, continuously updated index of job postings.**
 
+[![tests](https://github.com/TatianaTchouakam/jobmesh/actions/workflows/tests.yml/badge.svg)](https://github.com/TatianaTchouakam/jobmesh/actions/workflows/tests.yml)
+
 > Reviewing the project? Start with [REVIEW.md](REVIEW.md): every completion
 > criterion with a live link to check it and the code behind it.
 
