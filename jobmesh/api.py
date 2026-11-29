@@ -896,10 +896,28 @@ def post_feedback(body: FeedbackIn) -> dict:
 
 @app.get("/geo")
 def get_geo() -> dict:
-    """Open-posting counts grouped by (best-effort) country, for the globe."""
+    """Open-posting counts grouped by (best-effort) country, for the globe.
+
+    Computed once per refresh cycle (grouping a million postings by location
+    takes over a minute) and served from the cache in between."""
     with storage.session(DB_PATH) as conn:
-        counts = storage.location_counts(conn)
-    return geo.aggregate(counts)
+        return _geo_cached(conn)
+
+
+def _geo_cached(conn, rebuild: bool = False) -> dict:
+    stamp = storage.get_meta(conn, "last_ingest_finished") or ""
+    if not rebuild and storage.get_meta(conn, "geo_cache_for") == stamp:
+        raw = storage.get_meta(conn, "geo_cache")
+        if raw:
+            try:
+                return _json.loads(raw)
+            except (ValueError, TypeError):
+                pass
+    data = geo.aggregate(storage.location_counts(conn))
+    storage.set_meta(conn, "geo_cache", _json.dumps(data))
+    storage.set_meta(conn, "geo_cache_for", stamp)
+    conn.commit()
+    return data
 
 
 @app.get("/facets")
@@ -1022,6 +1040,8 @@ def _maybe_start_refresher() -> None:
                 if done and cached < done:
                     storage.refresh_stats_cache(conn)
                     log.info("headline stats cache rebuilt after restart")
+                if storage.get_meta(conn, "geo_cache_for") != done:
+                    _geo_cached(conn, rebuild=True)
         except Exception as exc:  # pragma: no cover - best effort
             log.warning("stats cache rebuild failed: %s", exc)
         log.info("first scheduled index refresh in ~%d s", int(first_wait))
@@ -1052,6 +1072,10 @@ def _maybe_start_refresher() -> None:
                             conn.commit()
                             storage.refresh_stats_cache(conn)
                             conn.commit()
+                            try:
+                                _geo_cached(conn, rebuild=True)
+                            except Exception as geo_exc:
+                                log.warning("geo cache refresh failed: %s", geo_exc)
                             try:
                                 conn.execute("PRAGMA optimize")
                             except Exception:
