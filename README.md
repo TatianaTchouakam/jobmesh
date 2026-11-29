@@ -2,6 +2,9 @@
 
 **A unified, continuously updated index of job postings.**
 
+> Reviewing the project? Start with [REVIEW.md](REVIEW.md): every completion
+> criterion with a live link to check it and the code behind it.
+
 Jobs are scattered across company career pages, applicant tracking systems
 (ATS), and independent job boards. The same opening often appears on several
 sites, in different formats, and listings go stale — links break and closed
