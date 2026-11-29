@@ -16578,6 +16578,10 @@ icims:
   - careers-mfp   # Jhpiego (ONG sante mondiale, Afrique) — sitemap + JSON-LD via ?in_iframe=1, robots OK, verifie 23 nov. 2026 (77 offres)
 
 # Phenom People — career site on the employer host; sitemap.xml + schema.org JobPosting
+  # ajoutés le 29/11/2026 : liens trouvés dans les offres déjà indexées, vérifiés en direct
+  - "careers-sazerac"
+  - "careers-weareteam"
+  - "tuccareers-touro"
 
 phenom:
   - careers.freedommortgage.com
