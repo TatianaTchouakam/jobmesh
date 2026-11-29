@@ -4735,6 +4735,8 @@ lever:
   - gopuff
   - ro
   - entrata
+  # ajoutés le 29/11/2026 : liens trouvés dans les offres déjà indexées, vérifiés en direct (offres ouvertes)
+  - "dnb"
 
 ashby:
   # --- +1123 comptes ashby verifies live 27/11/2026 (offres>0) ---
@@ -7435,6 +7437,194 @@ ashby:
   - zoe
   - zuru
   - zus-health
+  # ajoutés le 29/11/2026 : liens trouvés dans les offres déjà indexées, vérifiés en direct (offres ouvertes)
+  - "3E"
+  - "ATG"
+  - "Abound"
+  - "Abridge"
+  - "Acorns"
+  - "Adaptive"
+  - "AeroVect"
+  - "Agent"
+  - "AlephAlpha"
+  - "Antares"
+  - "Arlo"
+  - "Ashby"
+  - "Aspora"
+  - "Astro-Mechanica"
+  - "Atolio"
+  - "Augustus"
+  - "Authorium"
+  - "Aven"
+  - "Away"
+  - "BIOptimizers"
+  - "Bastion"
+  - "Ben"
+  - "Bevaya"
+  - "Bevel"
+  - "Blacksmith"
+  - "Blossom-Health"
+  - "Bounce"
+  - "Braiins"
+  - "Braintrust"
+  - "BranchInsurance"
+  - "Butter"
+  - "C1"
+  - "CUBE"
+  - "Cambly"
+  - "Cape"
+  - "ChartHop"
+  - "Chief"
+  - "Chromatic"
+  - "Cint"
+  - "Citizen"
+  - "Clark"
+  - "ClassDojo"
+  - "Clera"
+  - "Clerk"
+  - "ClinicallyAI"
+  - "Clipbook"
+  - "Close"
+  - "CloudZero"
+  - "Coalesce"
+  - "CodaMetrix"
+  - "Coframe"
+  - "Coinflow"
+  - "Commure"
+  - "Conception"
+  - "Conduit"
+  - "Convey"
+  - "Coworker"
+  - "Crusoe"
+  - "Cyberhaven"
+  - "Dataleap"
+  - "DatologyAI"
+  - "DeepL"
+  - "Deepgram"
+  - "Distyl"
+  - "Doppel"
+  - "Doppler"
+  - "DoubleZero"
+  - "ElevenLabs"
+  - "EliseAI"
+  - "Eragon"
+  - "Etched"
+  - "Evvy"
+  - "FINNY"
+  - "Fab2"
+  - "FleetWorks"
+  - "Float"
+  - "FloatMe"
+  - "Fourier"
+  - "Fuse"
+  - "G2"
+  - "Gardens"
+  - "GigaML"
+  - "GoVenti"
+  - "GovSignals"
+  - "Gradient"
+  - "GravityClimate"
+  - "HUMAN"
+  - "Harmonic"
+  - "Hatch"
+  - "Higharc"
+  - "HighlightTA"
+  - "Ideogram"
+  - "Intellistack"
+  - "Irregular"
+  - "Jellyfish"
+  - "Jerry.ai"
+  - "Keyrock"
+  - "Kingdom"
+  - "Kognitos"
+  - "Kota"
+  - "Kueski"
+  - "Lambda"
+  - "LeanTech"
+  - "Lemonade"
+  - "Levelpath"
+  - "Lorikeet"
+  - "M-KOPA"
+  - "MUBI"
+  - "Mapbox"
+  - "MaticRobots"
+  - "Mintlify"
+  - "Molg"
+  - "Neuromorphic-Labs"
+  - "Nivoda"
+  - "NormalComputing"
+  - "Omnea"
+  - "Opal"
+  - "OpenSea"
+  - "OurRitual"
+  - "PRISM"
+  - "Paradigm"
+  - "PaveBank"
+  - "Perk"
+  - "Perplexity"
+  - "Phil"
+  - "Plaud"
+  - "Playlab"
+  - "Poetiq"
+  - "PostHog"
+  - "Profound"
+  - "Promise"
+  - "Railway"
+  - "Rasa"
+  - "Reaktor"
+  - "Redis"
+  - "Relling"
+  - "Replicant"
+  - "Reset"
+  - "Revecore"
+  - "Rothys"
+  - "Runbook"
+  - "SASH"
+  - "SKELAR"
+  - "SageOx"
+  - "Second-Front-Systems"
+  - "Serval"
+  - "Sierra"
+  - "Silver"
+  - "SiteMinder"
+  - "SkyLink"
+  - "Slide"
+  - "SlingshotAI"
+  - "Snyk"
+  - "Solace"
+  - "Solvd"
+  - "Solvea"
+  - "Sondermind"
+  - "Sorare"
+  - "Speakeasy"
+  - "StandInsurance"
+  - "StandardBots"
+  - "Stepful"
+  - "Stora"
+  - "Tabs"
+  - "Talos-Trading"
+  - "Tekion"
+  - "TensorWave"
+  - "TerraFirma-Inc"
+  - "The-Flex"
+  - "Toku"
+  - "Transfr"
+  - "Unlearn"
+  - "Valon"
+  - "Vendelux"
+  - "Verne"
+  - "Vogel"
+  - "WRITER"
+  - "Watershed"
+  - "Zable"
+  - "Zania"
+  - "Zello"
+  - "bree"
+  - "cyber.Fund"
+  - "d-Matrix"
+  - "iSpeedToLead"
+  - "jack-jill"
+  - "webAI"
 
 workable:
   - mercari   # marketplace · Japan (140)
@@ -8986,6 +9176,9 @@ smartrecruiters:
   - wakeforestbaptisthealth
   - WauhatchieSchoolInc
   - YIT1
+  # ajoutés le 29/11/2026 : liens trouvés dans les offres déjà indexées, vérifiés en direct (offres ouvertes)
+  - "2NTELEKOMUNIKACEAs"
+  - "enthuse-marketing"
 
 breezy:
   - hawkhiring   # recruitment (405)
@@ -9031,6 +9224,15 @@ recruitee:   # ATS — subdomain from {company}.recruitee.com — all verified l
   - sterkinmatches       # recruitment (723)
 
 # --- Job boards (one public feed each, many companies; "all" = whole feed) ---
+  # ajoutés le 29/11/2026 : liens trouvés dans les offres déjà indexées, vérifiés en direct (offres ouvertes)
+  - "commonland"
+  - "droppie"
+  - "ennatuurlijkbv"
+  - "helloprint"
+  - "omybag"
+  - "wakuli"
+  - "werkenbijvigogroep"
+
 personio:        # ATS — strong in Germany/DACH (find token at {company}.jobs.personio.de)
   - everphone
   - circus
@@ -11692,6 +11894,10 @@ teamtailor:
   - career          # Teamtailor's own careers board (demo of the connector)
 
 # 4 Day Week — curated four-day-week / remote roles (public JSON API v2).
+  # ajoutés le 29/11/2026 : liens trouvés dans les offres déjà indexées, vérifiés en direct (offres ouvertes)
+  - "bergmanclinics"
+  - "thesoftwarepracticepteltd"
+
 fourdayweek:
   - all
 
@@ -11856,6 +12062,15 @@ bamboohr:           # ATS — {sub}.bamboohr.com/careers
 # Format du board : "uid:token" ou "uid:token:Nom Societe".
 # uid + token sont visibles dans le code source de toute page carriere Comeet
 # (objet COMPANY_DATA). Decommente et ajoute de vraies paires pour indexer.
+  # ajoutés le 29/11/2026 : liens trouvés dans les offres déjà indexées, vérifiés en direct (offres ouvertes)
+  - "growpittsburgh"
+  - "montrosecenter"
+  - "phippsconservatory"
+  - "ppp"
+  - "theheinzendowments"
+  - "tlu"
+  - "veralogics"
+
 comeet:
   - tripleten/98.008   # TripleTen (~235 jobs) — keyless hosted page; add more as company/uid
   - kaltura/E2.00D     # Kaltura   # +employeurs vérifiés via recherche 26 nov. 2026 (offres live), confirmer à l'ingest
