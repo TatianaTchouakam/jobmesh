@@ -117,6 +117,7 @@ bonus_sources:
   - { name: "jobspresso", connector: jobspresso, status: ACTIVE, note: "Remote tech jobs" }
   - { name: "jobtech", connector: jobtech, status: ACTIVE, note: "Sweden — national portal (Arbetsförmedlingen)" }
   - { name: "mpsv", connector: mpsv, status: ACTIVE, note: "Czechia — Labour Office open data (data.mpsv.cz)" }
+  - { name: "cbop", connector: cbop, status: ACTIVE, note: "Poland — public employment services job database (oferty.praca.gov.pl), ~17k offers" }
   - { name: "jobbank", connector: jobbank, status: ACTIVE, note: "Canada — Government of Canada Job Bank, employer-posted jobs (~43k)" }
   - { name: "gupy", connector: gupy, status: ACTIVE, note: "Brazil / Latin America — Gupy ATS public career sites (1,400+ companies)" }
   - { name: "jooble", connector: jooble, status: ACTIVE, note: "Global — job aggregator" }

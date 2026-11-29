@@ -26397,3 +26397,8 @@ jobbank:
   - ON+NS+NL+PE
   - BC+MB+SK+NT+YT+NU
   - QC+NB+AB
+
+# CBOP (Poland, oferty.praca.gov.pl): public employment services' job database,
+# keyless JSON search API used by the portal itself. One board.
+cbop:
+  - all
