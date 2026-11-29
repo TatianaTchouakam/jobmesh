@@ -25,6 +25,7 @@ from jobmesh.models import Job
     ("https://join.com/companies/acme", ("join", "acme")),
     ("https://acme.wd5.myworkdayjobs.com/en-US/AcmeCareers/job/x", ("workday", "acme:wd5:AcmeCareers")),
     ("https://acme.wd1.myworkdayjobs.com/wday/cxs/x", None),
+    ("https://localiza.gupy.io/jobs/123", ("gupy", "localiza")),
     ("https://example.com/careers", None),
     ("", None),
 ])

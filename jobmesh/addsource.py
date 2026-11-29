@@ -34,6 +34,7 @@ _SUBDOMAIN_RULES = [
     ("bamboohr", r"^{s}\.bamboohr\.com$"),
     ("breezy", r"^{s}\.breezy\.hr$"),
     ("pinpoint", r"^{s}\.pinpointhq\.com$"),
+    ("gupy", r"^{s}\.gupy\.io$"),
 ]
 _WORKDAY_HOST = re.compile(r"^([a-z0-9-]+)\.(wd\d{1,3})\.myworkdayjobs\.com$", re.I)
 _LOCALE = re.compile(r"^[a-z]{2}(?:-[A-Z]{2})?$")
