@@ -3,7 +3,7 @@
 Exposes Jobmesh search to AI agents over the Streamable-HTTP transport as
 plain JSON-RPC 2.0 at `POST /mcp`. An AI client (Claude, an agent, …) that
 supports remote MCP can be pointed at `https://<your-site>/mcp` and then
-search the live index directly — no account, no scraping, same public data
+search the live index directly — no account needed, same public data
 the website already serves.
 
 Design goals:
@@ -213,7 +213,7 @@ def register_mcp(app, db_path: str) -> None:
             "protocolVersion": PROTOCOL_VERSION,
             "description": ("Jobmesh MCP server. Point an MCP-capable AI client "
                             "at this URL (HTTP POST, JSON-RPC 2.0) to search the "
-                            "live job index — no account, no scraping."),
+                            "live job index — no account needed."),
             "transport": "streamable-http (POST /mcp)",
             "tools": [t["name"] for t in TOOLS],
         })
