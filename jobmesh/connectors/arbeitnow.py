@@ -21,7 +21,8 @@ from .base import Connector
 
 API = "https://www.arbeitnow.com/api/job-board-api"
 TIMEOUT = 25
-MAX_PAGES = 10
+MAX_PAGES = 60     # stops at the first empty page
+PAUSE = 1.0        # seconds between pages (the API rate-limits bursts)
 
 
 def _iso(ts) -> str | None:
@@ -47,11 +48,7 @@ class ArbeitnowConnector(Connector):
         jobs: list[Job] = []
         seen: set[str] = set()
         for page in range(1, MAX_PAGES + 1):
-            try:
-                resp = self._session.get(API, params={"page": page}, timeout=TIMEOUT)
-                resp.raise_for_status()
-            except requests.RequestException:
-                break
+            resp = self._get_page(page)       # a failed page fails the run, never ends it
             data = resp.json().get("data") or []
             if not data:
                 break
@@ -62,6 +59,25 @@ class ArbeitnowConnector(Connector):
                 seen.add(job.source_job_id)
                 jobs.append(job)
         return jobs
+
+    def _get_page(self, page: int):
+        """One page, paced; on HTTP 429 wait as asked (or 10 s) and retry."""
+        import time
+        for attempt in range(4):
+            if page > 1 or attempt:
+                time.sleep(PAUSE)
+            resp = self._session.get(API, params={"page": page}, timeout=TIMEOUT)
+            if getattr(resp, "status_code", 200) == 429 and attempt < 3:
+                try:
+                    wait = float(resp.headers.get("Retry-After") or 10)
+                except ValueError:
+                    wait = 10.0
+                time.sleep(min(wait, 60.0))
+                continue
+            resp.raise_for_status()
+            return resp
+        resp.raise_for_status()
+        return resp
 
     def _to_job(self, d: dict, at: str) -> Job:
         title = d.get("title") or "(untitled)"

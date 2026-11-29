@@ -18,9 +18,11 @@ from ..normalize import html_to_text, make_dedup_key
 from .base import Connector
 
 API = "https://himalayas.app/jobs/api"
-USER_AGENT = "JobmeshBot/0.1 (+https://github.com/TatianaTchouakam/jobmesh)"
+USER_AGENT = "JobmeshBot/1.0 (+https://jobmesh.world)"
 TIMEOUT = 25
-LIMIT = 50
+LIMIT = 20          # the API serves 20 jobs per request
+MAX_JOBS = 3000     # newest first; paged with offset
+PAUSE = 0.2
 
 
 class HimalayasConnector(Connector):
@@ -33,12 +35,27 @@ class HimalayasConnector(Connector):
         self._session.headers.setdefault("Accept", "application/json")
 
     def fetch(self) -> list[Job]:
-        resp = self._session.get(API, params={"limit": LIMIT}, timeout=TIMEOUT)
-        resp.raise_for_status()
-        body = resp.json()
-        jobs = body.get("jobs", body if isinstance(body, list) else [])
+        import time
         at = now_iso()
-        return [self._to_job(j, at) for j in jobs]
+        out: list[Job] = []
+        seen: set[str] = set()
+        offset = 0
+        while offset < MAX_JOBS:
+            resp = self._session.get(API, params={"limit": LIMIT, "offset": offset},
+                                     timeout=TIMEOUT)
+            resp.raise_for_status()          # a failed page fails the run
+            body = resp.json()
+            jobs = body.get("jobs", body if isinstance(body, list) else [])
+            if not jobs:
+                break
+            for j in jobs:
+                job = self._to_job(j, at)
+                if job.source_job_id not in seen:
+                    seen.add(job.source_job_id)
+                    out.append(job)
+            offset += len(jobs)
+            time.sleep(PAUSE)
+        return out
 
     def _to_job(self, d: dict, at: str) -> Job:
         title = d.get("title") or "(untitled)"
