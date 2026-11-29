@@ -19,10 +19,16 @@ from ..normalize import html_to_text, make_dedup_key
 from .base import Connector
 
 API = "https://jobsearch.api.jobtechdev.se/search"
-USER_AGENT = "JobmeshBot/0.1 (+https://github.com/TatianaTchouakam/jobmesh)"
+USER_AGENT = "JobmeshBot/1.0 (+https://jobmesh.world)"
 TIMEOUT = 30
 LIMIT = 100
-MAX_PAGES = 30     # bounded: up to ~3,000 most-recent postings per run
+MAX_PAGES = 21     # the API accepts offsets up to 2,000 (2,100 results per query)
+# The window applies per query, so besides the nationwide newest-first query we
+# also ask county by county (the API's own region filter, legacy län codes)
+# and merge by ad id.
+REGIONS = ["01", "03", "04", "05", "06", "07", "08", "09", "10", "12", "13",
+           "14", "17", "18", "19", "20", "21", "22", "23", "24", "25"]
+PARALLEL = 4
 
 
 def _label(v):
@@ -41,11 +47,25 @@ class JobTechConnector(Connector):
         self._session.headers.setdefault("Accept", "application/json")
 
     def fetch(self) -> list[Job]:
+        from concurrent.futures import ThreadPoolExecutor
         at = now_iso()
+        queries = [{}] + [{"region": r} for r in REGIONS]
+        with ThreadPoolExecutor(max_workers=PARALLEL) as pool:
+            parts = list(pool.map(lambda q: self._query(q, at), queries))
+        jobs: list[Job] = []
+        seen: set[str] = set()
+        for part in parts:
+            for job in part:
+                if job.source_job_id not in seen:
+                    seen.add(job.source_job_id)
+                    jobs.append(job)
+        return jobs
+
+    def _query(self, extra: dict, at: str) -> list[Job]:
         jobs: list[Job] = []
         for page in range(MAX_PAGES):
             resp = self._session.get(
-                API, params={"limit": LIMIT, "offset": page * LIMIT}, timeout=TIMEOUT)
+                API, params={"limit": LIMIT, "offset": page * LIMIT, **extra}, timeout=TIMEOUT)
             resp.raise_for_status()
             data = resp.json()
             hits = data.get("hits") or []
