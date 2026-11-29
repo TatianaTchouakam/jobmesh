@@ -21,8 +21,8 @@ API = "https://himalayas.app/jobs/api"
 USER_AGENT = "JobmeshBot/1.0 (+https://jobmesh.world)"
 TIMEOUT = 25
 LIMIT = 20          # the API serves 20 jobs per request
-MAX_JOBS = 3000     # newest first; paged with offset
-PAUSE = 0.2
+MAX_JOBS = 1500     # newest first; paged with offset
+PAUSE = 1.0         # seconds between pages; the API rate-limits bursts
 
 
 class HimalayasConnector(Connector):
@@ -41,9 +41,7 @@ class HimalayasConnector(Connector):
         seen: set[str] = set()
         offset = 0
         while offset < MAX_JOBS:
-            resp = self._session.get(API, params={"limit": LIMIT, "offset": offset},
-                                     timeout=TIMEOUT)
-            resp.raise_for_status()          # a failed page fails the run
+            resp = self._get_page(offset)    # a failed page fails the run
             body = resp.json()
             jobs = body.get("jobs", body if isinstance(body, list) else [])
             if not jobs:
@@ -56,6 +54,24 @@ class HimalayasConnector(Connector):
             offset += len(jobs)
             time.sleep(PAUSE)
         return out
+
+    def _get_page(self, offset: int):
+        """One page; on HTTP 429 wait as asked (or 15 s) and retry."""
+        import time
+        for attempt in range(4):
+            resp = self._session.get(API, params={"limit": LIMIT, "offset": offset},
+                                     timeout=TIMEOUT)
+            if getattr(resp, "status_code", 200) == 429 and attempt < 3:
+                try:
+                    wait = float(resp.headers.get("Retry-After") or 15)
+                except (ValueError, AttributeError):
+                    wait = 15.0
+                time.sleep(min(wait, 60.0))
+                continue
+            resp.raise_for_status()
+            return resp
+        resp.raise_for_status()
+        return resp
 
     def _to_job(self, d: dict, at: str) -> Job:
         title = d.get("title") or "(untitled)"
