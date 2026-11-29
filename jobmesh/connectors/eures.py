@@ -36,7 +36,7 @@ _HDRS = {"User-Agent": _UA, "Accept": "application/json",
          "Referer": "https://europa.eu/eures/portal/jv-se/search?lang=en"}
 DETAIL = "https://europa.eu/eures/portal/jv-se/jv-details/"
 PAGE_SIZE = 50   # europa.eu caps resultsPerPage at 50 (100 -> 400)
-MAX_JOBS = 5000  # per query; the API itself stops at page 200 (10,000 results)
+MAX_JOBS = 1500  # per query (memory-friendly); the API itself stops at 10,000
 # The result window applies per query, so we also query country by country
 # (the portal's own location filter) and merge by vacancy id.
 PARALLEL = 3
