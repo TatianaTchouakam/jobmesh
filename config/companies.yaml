@@ -18617,6 +18617,19 @@ jobfeed:
 # laisse chaque offre porter son propre employeur (hiringOrganization du
 # JSON-LD) -- adapte aux portails multi-employeurs. Reutilise la recette iCIMS
 # (sitemap -> pages -> JobPosting JSON-LD), robots respecte par URL, keyless.
+  # --- +12 boards Jobboardly ajoutes le 29/11/2026, verifies live (offres>0) ---
+  - https://alliance-center-green-jobs-board.jobboardly.com/jobs.rss
+  - https://enoclass.jobboardly.com/jobs.rss
+  - https://gant-job-board.jobboardly.com/jobs.rss
+  - https://hey-marketers.jobboardly.com/jobs.rss
+  - https://hire-mamas.jobboardly.com/jobs.rss
+  - https://nsbeprola.jobboardly.com/jobs.rss
+  - https://outdoor-work-australia.jobboardly.com/jobs.rss
+  - https://pcdn-global.jobboardly.com/jobs.rss
+  - https://pennsylvania-communications.jobboardly.com/jobs.rss
+  - https://sports-analytics-jobs.jobboardly.com/jobs.rss
+  - https://welcometomemphis-jobsboard.jobboardly.com/jobs.rss
+  - https://work-from-wherever.jobboardly.com/jobs.rss
 sitemapjsonld:
   # EDJOIN — portail emploi education publique (Californie). robots Allow: /,
   # sitemap -> /sitemap/jobs/1 (~14,6k offres), JobPosting JSON-LD rendu serveur
