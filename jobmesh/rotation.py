@@ -27,7 +27,7 @@ import os
 #   icims    ~740 boards, each fetched posting-by-posting (slowest per board).
 #   BambooHR, Personio, Recruitee, Teamtailor: thousands of boards on hosts
 #   that rate-limit bursts, so each cycle reads a half or a third of them.
-_DEFAULT_SHARDS = {"workday": 6, "ultipro": 2, "bamboohr": 3, "successfactors": 3, "personio": 2, "recruitee": 2, "teamtailor": 2, "join": 3, "icims": 3, "greenhouse": 3, "smartrecruiters": 3, "ashby": 3, "gupy": 2}
+_DEFAULT_SHARDS = {"workday": 6, "ultipro": 2, "bamboohr": 3, "successfactors": 3, "personio": 2, "recruitee": 2, "teamtailor": 2, "join": 3, "icims": 3, "greenhouse": 3, "smartrecruiters": 3, "ashby": 3, "gupy": 2, "jobbank": 3}
 
 
 def shards_for(platform: str) -> int:

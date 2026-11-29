@@ -115,6 +115,7 @@ from .vantaa import VantaaConnector
 from .nav import NavConnector
 from .catsone import CatsOneConnector
 from .gupy import GupyConnector
+from .jobbank import JobBankConnector
 # Generalist job boards (free API key, read from the environment)
 from .adzuna import AdzunaConnector
 from .jooble import JoobleConnector
@@ -123,6 +124,7 @@ from .usajobs import UsaJobsConnector
 REGISTRY: dict[str, type[Connector]] = {
     GreenhouseConnector.platform: GreenhouseConnector,
     GupyConnector.platform: GupyConnector,
+    JobBankConnector.platform: JobBankConnector,
     AmazonJobsConnector.platform: AmazonJobsConnector,
     LeverConnector.platform: LeverConnector,
     AshbyConnector.platform: AshbyConnector,
