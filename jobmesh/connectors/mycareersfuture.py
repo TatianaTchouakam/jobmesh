@@ -76,10 +76,7 @@ class MyCareersFutureConnector(Connector):
         seen: set[str] = set()
         page = 0
         while len(jobs) < MAX_JOBS:
-            resp = self._session.get(API, params={"limit": PAGE_SIZE, "page": page},
-                                     timeout=TIMEOUT)
-            resp.raise_for_status()
-            rows = (resp.json() or {}).get("results") or []
+            rows = self._page(page)
             if not rows:
                 break           # past the last page -> whole catalogue read
             for row in rows:
@@ -91,6 +88,24 @@ class MyCareersFutureConnector(Connector):
             if PAGE_PAUSE > 0:
                 time.sleep(PAGE_PAUSE)
         return jobs
+
+    def _page(self, page: int) -> list:
+        """One page of results, retried on a transient error (timeout, 429,
+        5xx) so a single hiccup in a long read does not fail the whole run."""
+        for attempt in range(4):
+            try:
+                resp = self._session.get(API, params={"limit": PAGE_SIZE, "page": page},
+                                         timeout=TIMEOUT)
+                if resp.status_code in (429, 500, 502, 503, 504) and attempt < 3:
+                    time.sleep(2.0 * (attempt + 1))
+                    continue
+                resp.raise_for_status()
+                return (resp.json() or {}).get("results") or []
+            except (requests.Timeout, requests.ConnectionError):
+                if attempt == 3:
+                    raise
+                time.sleep(2.0 * (attempt + 1))
+        raise RuntimeError("page could not be read")   # never treat as the end
 
     def _to_job(self, row: dict, at: str) -> Job | None:
         uid = row.get("uuid")
