@@ -275,9 +275,10 @@ def get_stats(request: Request):
 
 @app.get("/coverage")
 def get_coverage() -> dict:
-    """Per-source-platform status: open jobs, boards and last-fetch health."""
+    """Per-source-platform status: open jobs, boards and last-fetch health,
+    as of the last completed refresh cycle (computed once per cycle)."""
     with storage.session(DB_PATH) as conn:
-        return storage.coverage(conn)
+        return storage.cached_coverage(conn)
 
 
 @app.get("/status", include_in_schema=False)

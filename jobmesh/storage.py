@@ -963,7 +963,26 @@ def refresh_stats_cache(conn: sqlite3.Connection) -> dict:
     """Recompute the headline aggregates and cache them in meta (JSON)."""
     agg = compute_stats_aggregates(conn)
     set_meta(conn, "stats_cache", json.dumps(agg))
+    refresh_coverage_cache(conn)
     return agg
+
+
+def refresh_coverage_cache(conn: sqlite3.Connection) -> dict:
+    """Recompute the per-platform coverage table and cache it in meta."""
+    cov = coverage(conn)
+    set_meta(conn, "coverage_cache", json.dumps(cov))
+    return cov
+
+
+def cached_coverage(conn: sqlite3.Connection) -> dict:
+    """Coverage as of the last completed cycle (computed once if missing)."""
+    raw = get_meta(conn, "coverage_cache")
+    if raw:
+        try:
+            return json.loads(raw)
+        except (ValueError, TypeError):
+            pass
+    return refresh_coverage_cache(conn)
 
 
 def stats(conn: sqlite3.Connection) -> dict:
