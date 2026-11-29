@@ -22748,6 +22748,18 @@ niceboard:
 
 # Dover (jobs.dover.com) — public keyless feed; 'all' self-discovers every tenant
 # from the careers sitemap. Cap with DOVER_MAX_BOARDS.
+  # --- +11 boards Niceboard ajoutes le 29/11/2026, verifies live (offres>0) ---
+  - afa
+  - avajobboard
+  - farmjobs
+  - fluvio
+  - fowlerfinds
+  - linkinbio
+  - lyneerstaffingsolutions
+  - newwine
+  - probonoaustralia
+  - unitedwayboardbank
+  - wisconsinliteracyjobs
 dover:
   - all
 
