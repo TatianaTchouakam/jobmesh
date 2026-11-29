@@ -19,6 +19,8 @@ not /job/ or the sitemap. ``board`` is "host|Company"
 
 from __future__ import annotations
 
+import os
+
 import re
 
 import requests
@@ -29,7 +31,7 @@ from ..robots import allowed as robots_allowed, USER_AGENT
 from .base import Connector
 
 TIMEOUT = 30
-MAX_JOBS = 300
+MAX_JOBS = int(os.getenv("SUCCESSFACTORS_MAX_JOBS", "300"))   # postings read per site per run
 
 _LOC = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.IGNORECASE)
 _JOB_ID = re.compile(r"/job/[^\"<>\s]*?/(\d+)/?$")
