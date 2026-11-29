@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.TatianaTchouakam/jobmesh",
   "title": "Jobmesh",
-  "description": "Search a live, deduplicated index of jobs aggregated from dozens of ATS and job boards worldwide.",
-  "version": "0.1.0",
+  "description": "Search 1M+ live job openings from 100,000+ companies; every job links back to its source.",
+  "version": "0.2.0",
   "repository": {
     "url": "https://github.com/TatianaTchouakam/jobmesh",
     "source": "github"
