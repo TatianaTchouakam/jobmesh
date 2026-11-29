@@ -19,10 +19,20 @@ from .base import Connector
 
 BASE = "https://www.amazon.jobs"
 API = BASE + "/en/search.json"
-USER_AGENT = "JobmeshBot/0.1 (+https://github.com/TatianaTchouakam/jobmesh)"
+USER_AGENT = "JobmeshBot/1.0 (+https://jobmesh.world)"
 TIMEOUT = 25
 PAGE = 100
-MAX_PAGES = 100   # API result window caps at ~10000
+MAX_PAGES = 100   # API result window caps at ~10000 per query
+# The 10,000-result window applies per query, so besides the global "newest"
+# query we also ask country by country (the site's own country filter) and
+# merge everything by job id. Nothing the global query returns is ever lost.
+COUNTRIES = ["USA", "IND", "GBR", "DEU", "CAN", "JPN", "IRL", "FRA", "ESP",
+             "ITA", "POL", "CHN", "AUS", "BRA", "MEX", "NLD", "LUX", "ISR",
+             "SGP", "ZAF", "CRI", "ROU", "CZE", "SAU", "ARE", "EGY", "TUR",
+             "SWE", "KOR", "PHL", "MYS", "ARG", "COL", "CHL", "BEL", "AUT",
+             "NZL", "IDN", "VNM", "TWN", "HKG", "SVK", "PRT", "DNK", "FIN",
+             "NOR", "CHE"]
+PARALLEL = 4
 
 
 class AmazonJobsConnector(Connector):
@@ -35,12 +45,26 @@ class AmazonJobsConnector(Connector):
         self._session.headers.setdefault("Accept", "application/json")
 
     def fetch(self) -> list[Job]:
+        from concurrent.futures import ThreadPoolExecutor
         at = now_iso()
+        queries = [{}] + [{"normalized_country_code[]": c} for c in COUNTRIES]
+        with ThreadPoolExecutor(max_workers=PARALLEL) as pool:
+            parts = list(pool.map(lambda q: self._query(q, at), queries))
+        out: list[Job] = []
+        seen: set[str] = set()
+        for part in parts:
+            for job in part:
+                if job.source_job_id not in seen:
+                    seen.add(job.source_job_id)
+                    out.append(job)
+        return out
+
+    def _query(self, extra: dict, at: str) -> list[Job]:
         out: list[Job] = []
         offset = 0
         for _ in range(MAX_PAGES):
             r = self._session.get(
-                API, params={"result_limit": PAGE, "offset": offset, "sort": "recent"},
+                API, params={"result_limit": PAGE, "offset": offset, "sort": "recent", **extra},
                 timeout=TIMEOUT)
             r.raise_for_status()
             jobs = (r.json() or {}).get("jobs") or []
