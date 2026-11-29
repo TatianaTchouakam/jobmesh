@@ -5,16 +5,20 @@
 
 ## Snapshot (live index)
 
-| Metric | Value |
+| Metric (live index, 29 Nov 2026) | Value |
 |---|---|
-| Open postings | **193,078** |
-| Total postings tracked (open + closed) | 270,388 |
-| Closed postings detected & marked | 77,310 |
-| Duplicate open postings grouped (dedup) | 18,557 |
+| Open postings | **1,067,563** |
+| Total postings tracked (open + closed) | 1,147,210 |
+| Closed postings detected & marked | 79,647 |
+| Duplicate open postings grouped (dedup) | 144,754 |
 | Required platforms live | **74 / 78** (54 ATS + 20 job boards) |
-| Companies indexed | 28,737 |
-| Source boards indexed | 6,706 |
-| Bonus sources (beyond the 78) | 43 |
+| Companies indexed | 104,078 |
+| Source boards indexed | 16,326 (23,500+ configured, read in rotation) |
+| Platforms with open jobs | 98 |
+| Open postings re-checked at source within 24 h / 72 h | 94.7 % / 100 % |
+| Bonus sources (beyond the 78) | 44 |
+
+Live figures change with every refresh: see [/stats](https://jobmesh.world/stats) and [/status](https://jobmesh.world/status).
 
 Legend: ✅ live (indexing now) · 🟡 connector ready (code shipped, awaiting a key/token or a live board) · ⬜ not yet covered
 
@@ -162,7 +166,7 @@ redistribute* them (licence/terms); both must hold before a source goes live.
 
 Plus **Adzuna** (multi-country aggregator, free trial tier — one-shot demo indexing 8 new countries / 798 jobs: Canada, Australia, Brazil, India, Mexico, South Africa, New Zealand, Poland — giving the index **6-continent reach**; sustained use needs a paid plan, aggregator so dedup-overlap applies) and **36 additional sources beyond the required 78** (~8,500 open postings),
 kept because they add real, deduplicated jobs: `arbeitnow`, `bundesagentur`
-(Germany), `jobtech` (Sweden), `devitjobs`, `fourdayweek`, `remoteok`,
+(Germany), `jobtech` (Sweden), `mpsv` (Czechia — Labour Office open data of all published vacancies, daily), `devitjobs`, `fourdayweek`, `remoteok`,
 `remotive`, `jobicy`, `himalayas`, `weworkremotely`, `workingnomads`,
 `jobspresso`, `pythonjobs`, `softgarden`, `homerun` (Homerun ATS, SMB/EU), `jobscore` (official feed.json), `dvinci` (d.vinci ATS, DE), `catsone` (CATS ATS, public portal data route), `talentlyft` (TalentLyft ATS, sitemap+JSON-LD), `recruitcrm` (Recruit CRM, keyless agency jobs API), `uncareers` (UN Careers official RSS, 458 intl/non-tech jobs), `mycareersfuture` (Singapore national portal, keyless public API), `eures` (EU/EEA job mobility portal, keyless public API), `keka` (India SMB HR suite, keyless careers API), `herp` (Japan startup ATS, JSON-LD), `taiwanjobs` (Taiwan Ministry of Labor public webservice, OGDL), `vantaa` (City of Vantaa / Finland open jobs API), `minajobs` (Cameroon — largest general CM job board, schema.org JSON-LD, keyless), `africarrieres` (pan-African Francophone board — per-country sitemaps + schema.org JSON-LD, cite-friendly robots, keyless), `arbeitnow` (Germany/EU — public keyless job-board-api), `jobicy` (worldwide remote — public keyless v2 API, cite-friendly robots), `themuse` (curated jobs, keyless). Optional keyed sources (`adzuna`,
 `jooble`, `usajobs`, `reed`, `reliefweb`) activate with a free API key.

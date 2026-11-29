@@ -10,8 +10,9 @@ See also: [README.md](README.md) (architecture & quickstart) and
 - **Frontend:** one static `jobmesh/web/index.html`, no build step; libraries
   are vendored locally in `jobmesh/web/vendor/` (d3, topojson-client, pdf.js +
   worker, countries-110m.json) — **no CDN, no npm**.
-- **Connectors:** 105 connector modules; 72 of the 78 required platforms live
-  plus bonus sources (94 platforms with open jobs), 11,000+ employer boards
+- **Connectors:** 106 connector modules; 74 of the 78 required platforms live
+  plus 44 bonus sources (98 platforms with open jobs), 23,500+ configured
+  employer boards and job boards
   (config in `config/companies.yaml`, registry in `config/sources.yaml`).
 
 ## Deployment
@@ -42,9 +43,11 @@ python -m pytest -q                 # 270+ offline tests (no network)
 Keep the index fresh automatically: set `INGEST_INTERVAL_HOURS` (production
 uses `4`) and the app re-ingests on that cadence from a background thread,
 guarded by a single-host lock. The largest platforms are read in rotating
-shards (Workday 1/6, Greenhouse, Ashby, SmartRecruiters, JOIN and iCIMS 1/3,
-UltiPro 1/2) so a cycle stays short while every board is still refreshed at
-least once a day. `/status` and the home page show the
+shards (Workday 1/6; Greenhouse, Ashby, SmartRecruiters, JOIN, iCIMS and
+BambooHR 1/3; UltiPro, Personio, Recruitee and Teamtailor 1/2) so a cycle
+stays short while every board is still refreshed at least once a day. The
+slowest, throttled platforms (Workday, iCIMS) run last inside a per-cycle
+time budget, so they can never hold up the rest. `/status` and the home page show the
 last refresh. A fetch failure is logged, never treated as all-jobs-closed.
 (An external cron / Render Cron Job works too.)
 **Add a board on a supported platform** = paste its public link at
@@ -102,11 +105,22 @@ Estimated cost for a new owner to run the service, at public list prices:
   `SMARTJOBBOARD_WORKERS` (SmartJobBoard sitemap crawler);
   `<PLATFORM>_ROTATION_SHARDS` (rotation); `<PLATFORM>_MIN_INTERVAL` and
   `<PLATFORM>_MAX_PARALLEL_CLUSTERS` (pacing); `WORKDAY_MAX_PAGES`,
-  `ORACLE_MAX_PAGES` (page caps per board).
+  `ORACLE_MAX_PAGES`, `ICIMS_MAX_JOBS` (caps per board);
+  `WORKDAY_CYCLE_BUDGET_S`, `ICIMS_CYCLE_BUDGET_S` (time budget per cycle);
+  `INGEST_WORKERS`, `INGEST_MAX_BOARDS` (concurrency, boards per platform).
+- **Memory:** the index holds over a million open postings on a 2 GB
+  instance. `MALLOC_ARENA_MAX=2` (set in `render.yaml`) keeps the threaded
+  ingest from fragmenting memory, each chunk of boards is released as soon
+  as it is stored, and descriptions are capped at 20,000 characters.
 
 ## Monitoring
 
-- `/health` — liveness (used by Render's health check).
+- `/health` — liveness (used by Render's health check; answered on the
+  event loop so a busy refresh never delays it).
+- `/stats`, `/coverage`, `/sources` and `/geo` are computed once at the end
+  of each refresh cycle and served from a cache, so they answer instantly on
+  the full index; if a restart skips that step, they are rebuilt shortly
+  after start-up.
 - `/stats` — totals, last refresh, cycle duration, failed sources, rotation,
   and **freshness**: the share of open postings re-checked at their source
   within 24 h, 72 h and 7 days.
