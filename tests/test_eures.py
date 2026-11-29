@@ -36,7 +36,9 @@ class _Session:
 _Resp.text = "User-agent: *\nDisallow: /eures/private/\n"
 
 
-def test_eures_paginates_and_maps():
+def test_eures_paginates_and_maps(monkeypatch):
+    import jobmesh.connectors.eures as eures_mod
+    monkeypatch.setattr(eures_mod, "QUERY_COUNTRIES", [])   # the global query only
     s = _Session()
     jobs = EuresConnector(session=s).fetch()
     assert s.pages == [1, 2, 3]
@@ -58,3 +60,12 @@ def test_eures_helpers():
     assert _location({}) is None
     assert _posted(1789550150212).startswith("20")
     assert _posted(None) is None
+
+
+def test_eures_queries_each_country_and_merges(monkeypatch):
+    import jobmesh.connectors.eures as eures_mod
+    monkeypatch.setattr(eures_mod, "QUERY_COUNTRIES", ["BE", "DE"])
+    s = _Session()
+    jobs = EuresConnector(session=s).fetch()
+    assert len(jobs) == 3                       # same vacancies, merged by id
+    assert len(s.pages) == 9                    # 3 queries x 3 pages

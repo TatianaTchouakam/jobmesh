@@ -30,13 +30,16 @@ TIMEOUT = 30
 API = "https://europa.eu/eures/api/jv-searchengine/public/jv-search/search"
 # europa.eu WAF rejects a bare bot UA (400) — Mozilla-compatible form keeps our
 # identity + contact URL while passing the gateway, like the UN/JobBoard feeds.
-_UA = "Mozilla/5.0 (compatible; JobmeshBot/0.1; +https://github.com/TatianaTchouakam/jobmesh)"
+_UA = "Mozilla/5.0 (compatible; JobmeshBot/1.0; +https://jobmesh.world)"
 _HDRS = {"User-Agent": _UA, "Accept": "application/json",
          "Accept-Language": "en", "Origin": "https://europa.eu",
          "Referer": "https://europa.eu/eures/portal/jv-se/search?lang=en"}
 DETAIL = "https://europa.eu/eures/portal/jv-se/jv-details/"
 PAGE_SIZE = 50   # europa.eu caps resultsPerPage at 50 (100 -> 400)
-MAX_JOBS = 5000
+MAX_JOBS = 5000  # per query; the API itself stops at page 200 (10,000 results)
+# The result window applies per query, so we also query country by country
+# (the portal's own location filter) and merge by vacancy id.
+PARALLEL = 3
 
 _BODY = {"sortSearch": "BEST_MATCH", "keywords": [], "publicationPeriod": None,
          "occupationUris": [], "skillUris": [], "requiredExperienceCodes": [],
@@ -55,6 +58,9 @@ _COUNTRY = {
     "SI": "Slovenia", "ES": "Spain", "SE": "Sweden", "IS": "Iceland",
     "LI": "Liechtenstein", "NO": "Norway", "CH": "Switzerland", "UK": "United Kingdom",
 }
+
+
+QUERY_COUNTRIES = list(_COUNTRY)
 
 
 def _location(loc_map) -> str | None:
@@ -84,12 +90,27 @@ class EuresConnector(Connector):
     def fetch(self) -> list[Job]:
         if not robots_allowed(API, self._session):
             return []
+        from concurrent.futures import ThreadPoolExecutor
         at = now_iso()
+        queries = [[]] + [[cc.lower()] for cc in QUERY_COUNTRIES]
+        with ThreadPoolExecutor(max_workers=PARALLEL) as pool:
+            parts = list(pool.map(lambda loc: self._query(loc, at), queries))
+        jobs: list[Job] = []
+        seen: set[str] = set()
+        for part in parts:
+            for job in part:
+                if job.source_job_id not in seen:
+                    seen.add(job.source_job_id)
+                    jobs.append(job)
+        return jobs
+
+    def _query(self, location_codes: list, at: str) -> list[Job]:
         jobs: list[Job] = []
         seen: set[str] = set()
         pages = (MAX_JOBS // PAGE_SIZE) + 1
         for page in range(1, pages + 1):
-            body = dict(_BODY, resultsPerPage=PAGE_SIZE, page=page)
+            body = dict(_BODY, resultsPerPage=PAGE_SIZE, page=page,
+                        locationCodes=location_codes)
             resp = self._session.post(API, json=body, timeout=TIMEOUT, headers=_HDRS)
             resp.raise_for_status()
             rows = (resp.json() or {}).get("jvs") or []
