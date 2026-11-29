@@ -10,6 +10,7 @@ headless. A `board` is the portal subdomain (e.g. "careers-brightspring").
 from __future__ import annotations
 
 import json
+import os
 import re
 
 import requests
@@ -20,7 +21,9 @@ from ..robots import allowed as robots_allowed, USER_AGENT
 from .base import Connector
 
 TIMEOUT = 30
-MAX_JOBS = 300
+# Postings read per portal per run (one page each). Tunable with ICIMS_MAX_JOBS;
+# the cycle time budget for iCIMS keeps the total in check.
+MAX_JOBS = int(os.getenv("ICIMS_MAX_JOBS", "1000"))
 
 _JOB_URL = re.compile(r"https?://[^<\s\"]+/jobs/(\d+)/[^<\s\"]+/job")
 _LDJSON = re.compile(

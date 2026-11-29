@@ -227,10 +227,11 @@ def _run_ingest(conn, boards: dict[str, list[str]]) -> list[BoardResult]:
 def _cycle_budgets() -> dict[str, float]:
     """Per-platform time budget (seconds) for one cycle.
 
-    Defaults: Workday 45 min. Override with ``<PLATFORM>_CYCLE_BUDGET_S``
-    (0 or negative disables the budget for that platform)."""
+    Defaults: Workday 45 min, iCIMS 40 min (one request per posting).
+    Override with ``<PLATFORM>_CYCLE_BUDGET_S`` (0 or negative disables the
+    budget for that platform)."""
     out = {}
-    for platform, default in (("workday", 2700.0),):
+    for platform, default in (("workday", 2700.0), ("icims", 2400.0)):
         try:
             v = float(os.getenv(f"{platform.upper()}_CYCLE_BUDGET_S", str(default)))
         except ValueError:
