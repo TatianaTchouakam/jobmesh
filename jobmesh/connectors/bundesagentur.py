@@ -28,10 +28,17 @@ from .base import Connector
 API = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs"
 # Documented public client id, used as the API key by the official site.
 API_KEY = "jobboerse-jobsuche"
-USER_AGENT = "JobmeshBot/0.1 (+https://github.com/TatianaTchouakam/jobmesh)"
+USER_AGENT = "JobmeshBot/1.0 (+https://jobmesh.world)"
 TIMEOUT = 30
 SIZE = 100
-MAX_PAGES = 100    # bounded: up to ~10,000 recent postings per run
+MAX_PAGES = 100    # the API serves at most 10,000 results (100 x 100) per query
+# One query per federal state (the official site's own "Bundesland" search),
+# so the 10,000-result window applies per state instead of to all of Germany.
+STATES = ["Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen",
+          "Hamburg", "Hessen", "Mecklenburg-Vorpommern", "Niedersachsen",
+          "Nordrhein-Westfalen", "Rheinland-Pfalz", "Saarland", "Sachsen",
+          "Sachsen-Anhalt", "Schleswig-Holstein", "Thüringen"]
+PARALLEL_STATES = 4
 
 
 def _first(d: dict, *keys):
@@ -56,9 +63,31 @@ class BundesagenturConnector(Connector):
         at = now_iso()
         jobs: list[Job] = []
         seen: set[str] = set()
+        # A few states at a time (each one paged sequentially): polite, and the
+        # whole board still finishes in minutes. Any failed state fails the
+        # board, so no posting is ever closed on a partial read.
+        from concurrent.futures import ThreadPoolExecutor
+        parts: dict[str, list] = {}
+
+        def run(state: str) -> None:
+            got: list = []
+            self._fetch_query({"wo": state}, at, got, set())
+            parts[state] = got
+
+        with ThreadPoolExecutor(max_workers=PARALLEL_STATES) as pool:
+            for fut in [pool.submit(run, st) for st in STATES]:
+                fut.result()
+        for state in STATES:
+            for job in parts.get(state, []):
+                if job.source_job_id not in seen:
+                    seen.add(job.source_job_id)
+                    jobs.append(job)
+        return jobs
+
+    def _fetch_query(self, extra: dict, at: str, jobs: list, seen: set) -> None:
         for page in range(1, MAX_PAGES + 1):
             resp = self._session.get(
-                API, params={"size": SIZE, "page": page}, timeout=TIMEOUT)
+                API, params={"size": SIZE, "page": page, **extra}, timeout=TIMEOUT)
             resp.raise_for_status()
             data = resp.json()
             batch = data.get("ergebnisliste") or data.get("stellenangebote") or data.get("jobs") or []
@@ -72,7 +101,6 @@ class BundesagenturConnector(Connector):
                 jobs.append(job)
             if len(batch) < SIZE:
                 break
-        return jobs
 
     def _to_job(self, d: dict, at: str) -> Job:
         title = _first(d, "stellenangebotsTitel", "titel", "beruf") or "(untitled)"
