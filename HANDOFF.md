@@ -38,7 +38,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m jobmesh.cli ingest        # build the index
 uvicorn jobmesh.api:app --reload    # serve API + UI at http://127.0.0.1:8000
-python -m pytest -q                 # 270+ offline tests (no network)
+python -m pytest -q                 # 300 offline tests, under a minute (no network)
 ```
 Keep the index fresh automatically: set `INGEST_INTERVAL_HOURS` (production
 uses `4`) and the app re-ingests on that cadence from a background thread,

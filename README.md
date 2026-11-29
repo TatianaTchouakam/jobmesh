@@ -269,10 +269,11 @@ use DNS authentication and rename to `world.jobmesh/jobmesh`.
 python -m pytest -q
 ```
 
-40+ offline tests cover normalization, the storage logic (change detection,
-closing absent postings, and that a failed fetch never closes listings), and
-connector field-mapping (Comeet, careersite, jobfeed, SmartJobBoard, …) — all
-offline, no network required.
+300 offline tests cover normalization, the storage logic (change detection,
+closing absent postings, and that a failed fetch never closes listings), rate
+limiting and rotation, the API, search and exports, and the field mapping of
+the connectors. They run in under a minute with no network: the suite seeds
+its own temporary database, so it passes on a fresh clone.
 
 ## Roadmap
 
