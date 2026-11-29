@@ -25,8 +25,9 @@ import os
 #   workday ~2,250 boards on rate-limited clusters (paced);
 #   join    ~2,950 boards;
 #   icims    ~740 boards, each fetched posting-by-posting (slowest per board).
-# Greenhouse/SmartRecruiters stay full: one fast API call per board.
-_DEFAULT_SHARDS = {"workday": 6, "ultipro": 2, "join": 3, "icims": 3, "greenhouse": 3, "smartrecruiters": 3, "ashby": 3}
+#   BambooHR, Personio, Recruitee, Teamtailor: thousands of boards on hosts
+#   that rate-limit bursts, so each cycle reads a half or a third of them.
+_DEFAULT_SHARDS = {"workday": 6, "ultipro": 2, "bamboohr": 3, "personio": 2, "recruitee": 2, "teamtailor": 2, "join": 3, "icims": 3, "greenhouse": 3, "smartrecruiters": 3, "ashby": 3}
 
 
 def shards_for(platform: str) -> int:
