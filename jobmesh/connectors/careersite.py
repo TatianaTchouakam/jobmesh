@@ -138,6 +138,12 @@ def posting_to_job(p: dict, platform: str, board: str, fetched_at: str,
     url = _text(p.get("url")) or p.get("@id") or page_url or board
 
     ident = p.get("identifier")
+    if isinstance(ident, list):
+        ident = ident[0] if ident else None
+    if isinstance(ident, dict):
+        # schema.org PropertyValue: the id is "value"; "name" is often just
+        # the employer, shared by every posting on the site.
+        ident = ident.get("value") or ident.get("@id") or None
     job_id = _text(ident) or url or page_url or title
     job_id = str(job_id)
     if job_id in (board, ""):

@@ -18692,6 +18692,16 @@ jobfeed:
   - https://jobs.economist.com/jobsrss/
   - https://jobs.chronicle.com/jobsrss/
 sitemapjsonld:
+  # Paradox career sites (paradox.ai/co/{tenant}) on employers' own domains.
+  # robots allow all; sitemap index -> JobPosting JSON-LD. Verifie live 30/11/2026.
+  - "https://careers.arbys.com/sitemap.xml|Arby's"
+  - "https://careers.buffalowildwings.com/sitemap.xml|Buffalo Wild Wings"
+  - "https://careers.jimmyjohns.com/sitemap.xml|Jimmy John's"
+  - "https://careers.sonicdrivein.com/sitemap.xml|SONIC Drive-In"
+  - "https://careers.dunkindonuts.com/sitemap.xml|Dunkin'"
+  - "https://careers.baskinrobbins.com/sitemap.xml|Baskin-Robbins"
+  - "https://careers.inspirebrands.com/sitemap.xml|Inspire Brands"
+  - "https://careers.auntieannes.com/sitemap.xml|Auntie Anne's"
   # EDJOIN — portail emploi education publique (Californie). robots Allow: /,
   # sitemap -> /sitemap/jobs/1 (~14,6k offres), JobPosting JSON-LD rendu serveur
   # sur chaque /Home/JobPosting/{id}. Societe par offre (district scolaire).

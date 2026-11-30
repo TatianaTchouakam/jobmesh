@@ -10,7 +10,7 @@ See also: [README.md](README.md) (architecture & quickstart) and
 - **Frontend:** one static `jobmesh/web/index.html`, no build step; libraries
   are vendored locally in `jobmesh/web/vendor/` (d3, topojson-client, pdf.js +
   worker, countries-110m.json) — **no CDN, no npm**.
-- **Connectors:** 107 connector modules; 74 of the 78 required platforms live
+- **Connectors:** 107 connector modules; 75 of the 78 required platforms live
   plus 45 bonus sources (98 platforms with open jobs), 25,000+ configured
   employer boards and job boards
   (config in `config/companies.yaml`, registry in `config/sources.yaml`).

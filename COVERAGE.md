@@ -11,7 +11,7 @@
 | Total postings tracked (open + closed) | 1,147,210 |
 | Closed postings detected & marked | 79,647 |
 | Duplicate open postings grouped (dedup) | 144,754 |
-| Required platforms live | **74 / 78** (54 ATS + 20 job boards) |
+| Required platforms live | **75 / 78** (55 ATS + 20 job boards) |
 | Companies indexed | 104,078 |
 | Source boards indexed | 16,326 (23,500+ configured, read in rotation) |
 | Platforms with open jobs | 98 |
@@ -64,7 +64,7 @@ Legend: ✅ live (indexing now) · 🟡 connector ready (code shipped, awaiting 
 | 32 | Manatal | ✅ | `manatal` | 236 (2 boards) | keyless DRF API `careers-page.com/api/v1.0/c/{tenant}/jobs/`; more boards addable |
 | 33 | Oracle Recruiting | ✅ | `oracle` | 2,400 | keyless CX API |
 | 34 | PageUp | ✅ | `pageup` | public per-client RSS `/{id}/cw/en/rss` (job: namespaced fields) · verified on Monash Univ (69) |
-| 35 | Paradox | 🟡 | | | acquired by Workday; client sites run on their own domains (often another ATS already indexed here); no standalone Paradox public job surface found (verified 21/11) |
+| 35 | Paradox | ✅ | `sitemapjsonld` | live (8 career sites) | Paradox career sites on employers' own domains (assets from `paradox.ai/co/{tenant}`): Inspire Brands (Arby's, Buffalo Wild Wings, Jimmy John's, SONIC, Dunkin', Baskin-Robbins) and GoTo Foods (Auntie Anne's). robots allow all; public sitemap index → server-rendered `JobPosting` JSON-LD; keyless. Verified live 30/11/2026 |
 | 36 | Paycom | ✅ | `paycom` | live | **public job pages + JSON-LD** — `/v4/ats/web.php/portal/{key}/jobs/{id}` pages carry a `JobPosting` JSON-LD (robots `Disallow: /` + `Allow: /v4/ats/web.php/portal/`, allowed under RFC 9309 longest-match). No public listing, so posting ids come from the public URL index; a closed posting 404s (never mass-closes). Verified live 26/11/2026 |
 | 37 | Paycor | 🟡 | `paycor` | | connector ready: public per-client ATOM feed (Paycor Recruiting, ex-Newton), read from the employer's careers page; tested offline · live employers being discovered with `scripts/discover_commoncrawl.py` (Common Crawl index + robots + open-jobs check) |
 | 38 | Paylocity | ✅ | `paylocity` | 582 | keyless public board; window.pageData JSON at recruiting.paylocity.com/Recruiting/Jobs/All/{companyId} |
@@ -134,9 +134,9 @@ URL into `config/companies.yaml`. New boards are discovered with
 
 | Group | Live (ACTIVE) | Declared (pending access) | Required |
 |---|---|---|---|
-| ATS | 54 | 4 | 58 |
+| ATS | 55 | 3 | 58 |
 | Job boards | 20 | 0 | 20 |
-| **Total** | **74** | **4** | **78** |
+| **Total** | **75** | **3** | **78** |
 
 **Every one of the 78 required platforms is declared in the source registry**
 (`config/sources.yaml`), with a status that separates *technical* from
@@ -146,11 +146,11 @@ rest are declared, never silently failed, and never counted as covered:
 
 | Status | Count | Meaning |
 |---|---|---|
-| `ACTIVE` | 74 | live, robots-permitted, keyless — real jobs in the index |
+| `ACTIVE` | 75 | live, robots-permitted, keyless — real jobs in the index |
 | `NO_PUBLIC_ROUTE` | 2 | no token-free public job route (BrassRing, talentReef) |
-| `RETIRED` | 2 | merged/acquired, no standalone surface (Paradox→Workday, Paycor→Paychex) |
+| `RETIRED` | 1 | merged/acquired, no standalone surface (Paycor→Paychex) |
 
-The 4 non-live platforms are **integrations pending access, not technical
+The 3 non-live platforms are **integrations pending access, not technical
 failures** — each carries a reason and a concrete next action in the registry.
 JobMesh distinguishes *reading* the jobs (API/feed/export) from the *right to
 redistribute* them (licence/terms); both must hold before a source goes live.

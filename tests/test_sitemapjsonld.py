@@ -99,3 +99,16 @@ def test_robots_disallow_blocks_fetch():
     c = SitemapJsonLdConnector(
         "https://careers.acme.com/sitemap.xml|Acme", session=_Session(robots=robots))
     assert c.fetch() == []
+
+
+def test_propertyvalue_identifier_uses_value_not_employer_name():
+    # Paradox career sites: identifier = {"@type": "PropertyValue",
+    # "name": <employer>, "value": <job id>}; the name is shared by every job.
+    from jobmesh.connectors.careersite import posting_to_job
+    base = {"@type": "JobPosting", "title": "Team Member",
+            "hiringOrganization": {"name": "Arby's"},
+            "identifier": {"@type": "PropertyValue", "name": "Arby's", "value": "9434966"}}
+    a = posting_to_job(base, "sitemapjsonld", "b", "2026-11-30T00:00:00Z", "https://x/1")
+    b = posting_to_job(dict(base, identifier={"@type": "PropertyValue", "name": "Arby's", "value": "9434967"}),
+                       "sitemapjsonld", "b", "2026-11-30T00:00:00Z", "https://x/2")
+    assert a.source_job_id == "9434966" and b.source_job_id == "9434967"
