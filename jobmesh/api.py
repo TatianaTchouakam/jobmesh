@@ -564,8 +564,13 @@ def list_jobs(
             rows = _with_budget(conn, SEARCH_BUDGET_S, lambda: storage.search(
                 conn, limit=limit, offset=offset, **f))
         except _sqlite3.OperationalError:
-            rows = _with_budget(conn, SEARCH_BUDGET_S, lambda: storage.search_recent(
-                conn, limit=limit, offset=offset, **f))
+            try:
+                rows = _with_budget(conn, SEARCH_BUDGET_S, lambda: storage.search_recent(
+                    conn, limit=limit, offset=offset, **f))
+            except _sqlite3.OperationalError:
+                # Still over budget (e.g. right after a restart, while the
+                # search index is being rebuilt): answer, never time out.
+                rows = []
         try:
             total = _with_budget(conn, COUNT_BUDGET_S, lambda: storage.count(conn, **f))
         except _sqlite3.OperationalError:

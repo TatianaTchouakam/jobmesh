@@ -46,3 +46,12 @@ def test_facets_partial_when_over_budget(monkeypatch):
 def test_facets_unfiltered_answers_immediately():
     r = client.get("/facets").json()
     assert "total" in r
+
+
+def test_listing_never_errors_when_everything_is_over_budget(monkeypatch):
+    def slow(*a, **k):
+        raise sqlite3.OperationalError("interrupted")
+    for name in ("search", "search_recent", "count"):
+        monkeypatch.setattr(storage, name, slow)
+    r = client.get("/jobs", params={"company": "Google"})
+    assert r.status_code == 200 and r.json()["count"] == 0
