@@ -557,8 +557,19 @@ def list_jobs(
                  employment_type, category, country, level, since,
                  posted_after, seen_within, has_salary, include_closed)
     with storage.session(DB_PATH) as conn:
-        rows = storage.search(conn, limit=limit, offset=offset, **f)
-        total = storage.count(conn, **f)
+        # Both queries run inside a time budget so one broad filter can never
+        # tie up the server on a large index: the listing falls back to index
+        # order, and an over-budget count is reported as capped ("N+").
+        try:
+            rows = _with_budget(conn, SEARCH_BUDGET_S, lambda: storage.search(
+                conn, limit=limit, offset=offset, **f))
+        except _sqlite3.OperationalError:
+            rows = _with_budget(conn, SEARCH_BUDGET_S, lambda: storage.search_recent(
+                conn, limit=limit, offset=offset, **f))
+        try:
+            total = _with_budget(conn, COUNT_BUDGET_S, lambda: storage.count(conn, **f))
+        except _sqlite3.OperationalError:
+            total = storage.COUNT_CAP + 1
     capped = total > storage.COUNT_CAP
     if capped:
         total = storage.COUNT_CAP
@@ -933,11 +944,95 @@ def get_facets(
     level: Optional[str] = Query(None),
     since: Optional[str] = Query(None),
 ) -> dict:
-    """Total plus per-value counts for each filter, given the other filters."""
+    """Total plus per-value counts for each filter, given the other filters.
+
+    Value counts are a convenience for the filter menus, so they run inside a
+    small time budget: on a large index a broad filter would otherwise scan
+    every open posting. Over budget, the total is still returned (the search
+    itself is index-driven) and ``partial`` is set. The unfiltered counts are
+    computed once in the background and reused."""
     f = _filters(keyword, company, location, platform, workplace_type,
                  employment_type, category, country, level, since)
+    active = any(v for k, v in f.items() if k not in ("open_only",))
+    if not active:
+        return _facets_unfiltered()
     with storage.session(DB_PATH) as conn:
-        return storage.facets(conn, **f)
+        return _facets_budgeted(conn, f, FACETS_BUDGET_S)
+
+
+import threading as _threading
+import sqlite3 as _sqlite3
+
+FACETS_BUDGET_S = float(os.getenv("FACETS_BUDGET_S", "4"))
+SEARCH_BUDGET_S = float(os.getenv("SEARCH_BUDGET_S", "8"))
+COUNT_BUDGET_S = float(os.getenv("COUNT_BUDGET_S", "3"))
+FACETS_CACHE_TTL_S = float(os.getenv("FACETS_CACHE_TTL_S", "21600"))
+_FACETS_FULL = {"at": 0.0, "data": None, "busy": False}
+_FACETS_LOCK = _threading.Lock()
+
+
+def _with_budget(conn, seconds, fn):
+    """Run fn() with a deadline; SQLite aborts the statement when it passes."""
+    deadline = _time.monotonic() + seconds
+    try:
+        conn.set_progress_handler(
+            lambda: 1 if _time.monotonic() > deadline else 0, 20000)
+    except Exception:
+        return fn()
+    try:
+        return fn()
+    finally:
+        try:
+            conn.set_progress_handler(None, 0)
+        except Exception:
+            pass
+
+
+def _facets_budgeted(conn, f: dict, budget: float) -> dict:
+    try:
+        return _with_budget(conn, budget, lambda: storage.facets(conn, **f))
+    except _sqlite3.OperationalError:
+        pass
+    try:
+        total = _with_budget(conn, budget, lambda: storage.count(conn, **f))
+    except _sqlite3.OperationalError:
+        total = None
+    out = {"total": total if total is not None else 0, "partial": True}
+    if total is not None and total > storage.COUNT_CAP:
+        out["total"], out["total_capped"] = storage.COUNT_CAP, True
+    elif total is None:
+        out["total_capped"] = True
+    return out
+
+
+def _facets_unfiltered() -> dict:
+    with _FACETS_LOCK:
+        data, at, busy = _FACETS_FULL["data"], _FACETS_FULL["at"], _FACETS_FULL["busy"]
+        stale = data is None or (_time.monotonic() - at) > FACETS_CACHE_TTL_S
+        if stale and not busy:
+            _FACETS_FULL["busy"] = True
+            _threading.Thread(target=_compute_full_facets, daemon=True).start()
+    if data is not None:
+        return data
+    try:
+        with storage.session(DB_PATH) as conn:
+            total = storage.stats(conn).get("open_postings") or 0
+    except Exception:
+        total = 0
+    return {"total": total, "partial": True}
+
+
+def _compute_full_facets() -> None:
+    try:
+        with storage.session(DB_PATH) as conn:
+            data = storage.facets(conn)
+        with _FACETS_LOCK:
+            _FACETS_FULL.update(data=data, at=_time.monotonic())
+    except Exception:
+        pass
+    finally:
+        with _FACETS_LOCK:
+            _FACETS_FULL["busy"] = False
 
 
 # --- Optional background index refresh -------------------------------------

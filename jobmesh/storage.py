@@ -634,13 +634,28 @@ COUNT_CAP = int(os.getenv("SEARCH_COUNT_CAP", "10000"))
 _FTS_TEXT_COLS = "title company location"
 
 
-def _fts_match(tokens: list[str], country: str | None = None) -> str:
+def _col_terms(value) -> list[str]:
+    """Word tokens of a company/location filter, for a column-scoped prefix match."""
+    import re as _re
+    return [t for t in _re.split(r"[^\w]+", str(value or "").lower()) if t]
+
+
+def _fts_match(tokens: list[str], country: str | None = None,
+               company: str | None = None, location: str | None = None) -> str:
     """FTS5 MATCH expression. The query tokens (every one required) are scoped
     to the text columns so a term that happens to equal a country code can't
     match the country column; an optional country filter is applied inside the
     index via the country column, so a country filter needs no per-row probe."""
     safe = ['"' + t.replace('"', '') + '"' for t in tokens if t.strip()]
     expr = "{" + _FTS_TEXT_COLS + "} : (" + " ".join(safe) + ")" if safe else ""
+    # Company / location narrow the candidates inside the index (prefix match
+    # per word, scoped to that column); the exact substring test still runs
+    # on the candidates, so results are the same as a plain LIKE filter.
+    for col, val in (("company", company), ("location", location)):
+        words = _col_terms(val)
+        if words:
+            part = col + " : (" + " ".join('"' + w + '"*' for w in words) + ")"
+            expr = (expr + " AND " + part) if expr else part
     if country:
         cc = str(country).lower().replace('"', '')
         tag = 'country : ("' + cc + '")'
@@ -688,13 +703,15 @@ def search(conn: sqlite3.Connection, limit: int = 20, offset: int = 0,
     collapse in SQL (bounded by the FTS top-k), and the plain path is
     collapsed in Python over the page."""
     tokens = str(filters.get("keyword") or "").split()
-    if tokens and _fts_available():
+    colf = bool(_col_terms(filters.get("company")) or _col_terms(filters.get("location")))
+    if (tokens or colf) and _fts_available():
         clauses, params = _filter_clauses(
             filters, exclude={"keyword", "country"}, alias="j2.")
         where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
         # The country filter rides inside the FTS match (country column), so the
         # top-k is already country-restricted -- no per-row country probe.
-        match = _fts_match(tokens, filters.get("country"))
+        match = _fts_match(tokens, filters.get("country"),
+                           filters.get("company"), filters.get("location"))
         sql = (
             "SELECT j.* FROM ("
             " SELECT j2.rowid AS rid, MIN(m.rank) AS r, "
@@ -743,19 +760,46 @@ def search(conn: sqlite3.Connection, limit: int = 20, offset: int = 0,
     return _enrich_groups(conn, rows)
 
 
+def search_recent(conn: sqlite3.Connection, limit: int = 20, offset: int = 0,
+                  **filters) -> list[dict]:
+    """Fallback listing in index order (most recently indexed first).
+
+    Used when a broad, non-keyword filter would make the date-ordered query
+    sort a large share of the index: walking rowids backwards stops as soon
+    as a page is filled. Same filters and duplicate collapse as ``search``."""
+    where, params = _build_where(filters)
+    over = max(limit * 3, limit + 20)
+    raw = [dict(r) for r in conn.execute(
+        f"SELECT * FROM jobs {where} ORDER BY rowid DESC LIMIT ? OFFSET ?",
+        params + [over, offset]).fetchall()]
+    seen: set = set()
+    rows = []
+    for row in raw:
+        key = row.get("dedup_key") or row.get("uid")
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append(row)
+        if len(rows) >= limit:
+            break
+    return _enrich_groups(conn, rows)
+
+
 def count(conn: sqlite3.Connection, cap: int | None = None, **filters) -> int:
     """Postings matching the filters. Keyword counts are bounded at `cap`
     (default COUNT_CAP): the query stops once it has seen cap+1 rows, so a
     broad term stays fast and the UI shows e.g. "10,000+". Results are
     de-duplicated for display; the count is of raw matches."""
     tokens = str(filters.get("keyword") or "").split()
-    if tokens and _fts_available():
+    colf = bool(_col_terms(filters.get("company")) or _col_terms(filters.get("location")))
+    if (tokens or colf) and _fts_available():
         cap = COUNT_CAP if cap is None else cap
         clauses, params = _filter_clauses(
             filters, exclude={"keyword", "country"}, alias="j.")
         # Country rides inside the FTS match (country column); only the remaining
         # filters (if any) still need a per-row probe.
-        match = _fts_match(tokens, filters.get("country"))
+        match = _fts_match(tokens, filters.get("country"),
+                           filters.get("company"), filters.get("location"))
         extra_clauses = [c for c in clauses if "is_open" not in c]
         lim = f" LIMIT {cap + 1}" if cap else ""
         # "Selective" = a country or another filter narrows the match. Then the
