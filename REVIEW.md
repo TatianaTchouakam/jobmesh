@@ -11,7 +11,7 @@ each one and the place in the code that implements it. Live service:
 | 3 | Automatic updates, failures ≠ closures | [/stats](https://jobmesh.world/stats) · [/changes](https://jobmesh.world/changes) | `jobmesh/pipeline.py`, `jobmesh/storage.py` |
 | 4 | Deduplication | [/jobs?q=software engineer](https://jobmesh.world/jobs?q=software%20engineer) (`group_size`, `other_source_urls`) | `jobmesh/normalize.py` (`make_dedup_key`), `jobmesh/storage.py` |
 | 5 | Search interface + documented API | [Search](https://jobmesh.world) · [API page](https://jobmesh.world/api) · [OpenAPI docs](https://jobmesh.world/docs) | `jobmesh/api.py`, `jobmesh/web/` |
-| 6 | Complete handoff | — | [HANDOFF.md](HANDOFF.md), [DEPLOY.md](DEPLOY.md), [README.md](README.md) |
+| 6 | Complete handoff | — | [HANDOFF.md](HANDOFF.md), [DEPLOY.md](DEPLOY.md), [docs/CONNECTORS.md](docs/CONNECTORS.md), [SECURITY.md](SECURITY.md), [README.md](README.md) |
 | + | Add a career page or job board yourself | [/add](https://jobmesh.world/add) · `POST /sources/add` | `jobmesh/addsource.py`, `jobmesh/api.py` |
 
 ## 1. Coverage across the 78 platforms

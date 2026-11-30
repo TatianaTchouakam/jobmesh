@@ -35,6 +35,7 @@ it through a documented API. Each job links back to its original posting.
 - ✅ **Official public APIs & feeds (REST / RSS / JSON-LD)** — no blind HTML scraping, no login-walled data
 - 📋 Full per-platform status vs the 78 required sources: see **[COVERAGE.md](COVERAGE.md)**
 - 📦 Running, operating costs & dependencies: see **[HANDOFF.md](HANDOFF.md)**
+- 🔧 One page per connector: **[docs/CONNECTORS.md](docs/CONNECTORS.md)** · 🔒 Security notes: **[SECURITY.md](SECURITY.md)**
 
 
 ### Jobmesh at a glance

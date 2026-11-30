@@ -14,6 +14,9 @@ See also: [README.md](README.md) (architecture & quickstart) and
   plus 47 bonus sources (101 platforms with open jobs), 25,000+ configured
   employer boards and job boards
   (config in `config/companies.yaml`, registry in `config/sources.yaml`).
+  Per-connector documentation: `docs/CONNECTORS.md` (generated from each
+  module's docstring by `scripts/gen_connector_docs.py`). Security notes:
+  `SECURITY.md`.
 
 ## Deployment
 
