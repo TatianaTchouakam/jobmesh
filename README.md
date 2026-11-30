@@ -24,14 +24,14 @@ it through a documented API. Each job links back to its original posting.
 
 **Also on RapidAPI:** the same API is published on [RapidAPI](https://rapidapi.com/jobmesh/api/jobmesh) — a free Basic plan (1,000 requests/month) and a Pro plan (100,000 requests/month).
 
-> 🚧 **Work in progress** – growing towards the goal of **78 platform types**.
+> ✅ **75 of the 78 required platforms live** — the 3 others are documented with evidence in [COVERAGE.md](COVERAGE.md).
 
 ### Current status
 
-- 🌍 **~193,000 open postings** (270,000+ tracked incl. closed) across 6 continents
-- 🔌 **67 of the 78 required platforms live** · **18,000+ duplicate postings** grouped by deduplication
-- 🏛️ **2 national employment agencies live**: 🇩🇪 Bundesagentur für Arbeit · 🇸🇪 Sweden (JobTech)
-- 🏢 **~28,700 companies · ~6,700 boards** worldwide
+- 🌍 **1.3M+ open postings** (1.4M+ tracked incl. closed) across 6 continents
+- 🔌 **75 of the 78 required platforms live** · **165,000+ duplicate postings** grouped by deduplication
+- 🏛️ **Public employment portals live**: 🇩🇪 Germany · 🇸🇪 Sweden · 🇳🇴 Norway · 🇨🇿 Czechia · 🇵🇱 Poland · 🇨🇦 Canada · 🇸🇬 Singapore · 🇪🇺 EURES, plus Africa (Cameroon, Tunisia, French-speaking Africa) and Asia (Taiwan, Japan)
+- 🏢 **138,000+ companies · 25,000+ career sites and boards** worldwide
 - ✅ **Official public APIs & feeds (REST / RSS / JSON-LD)** — no blind HTML scraping, no login-walled data
 - 📋 Full per-platform status vs the 78 required sources: see **[COVERAGE.md](COVERAGE.md)**
 - 📦 Running, operating costs & dependencies: see **[HANDOFF.md](HANDOFF.md)**
@@ -44,8 +44,8 @@ current figures.
 
 | | Jobmesh |
 |---|---|
-| Open postings | ~121k (live, growing) · see [/status](https://jobmesh.world/status) |
-| Platforms | 67 / 78 live, each with the exact reason if not |
+| Open postings | 1.3M+ (live) · see [/status](https://jobmesh.world/status) |
+| Platforms | 75 / 78 live, each with the exact reason if not |
 | Refresh | every 4 h, shown per state |
 | Search API | ✅ documented at [/api](https://jobmesh.world/api) |
 | RapidAPI listing | ✅ [rapidapi.com/jobmesh](https://rapidapi.com/jobmesh/api/jobmesh) (free + Pro) |
@@ -76,7 +76,7 @@ detection, deduplication, search, API — works on a single normalized `Job`
 model, so it never needs to know which platform a job came from.
 
 ```
-            config/companies.yaml          (~2,900 companies/boards, 31 platform types)
+            config/companies.yaml          (25,000+ companies/boards, 100+ platform types)
                       │
           ┌───────────▼────────────┐
           │       connectors        │   one per platform
@@ -187,10 +187,10 @@ Scheduling locally (hourly example):
 
 | Category | Status |
 |---|---|
-| ATS platforms (Greenhouse, SmartRecruiters, Lever, Ashby, Workable, Workday, Oracle, …) | ✅ 50 live of the 58 required |
-| Job board platforms (SmartJobBoard, Niceboard, JobBoardFire, Artha, …) | ✅ 17 live of the 20 required |
-| National employment agencies (🇩🇪 Bundesagentur für Arbeit, 🇸🇪 Sweden JobTech) | ✅ 2 live |
-| Extra sources beyond the required 78 | ✅ 45 bonus (national portals, remote boards, regional ATS such as Gupy for Brazil, …) |
+| ATS platforms (Greenhouse, SmartRecruiters, Lever, Ashby, Workable, Workday, Oracle, …) | ✅ 55 live of the 58 required |
+| Job board platforms (SmartJobBoard, Niceboard, JobBoardFire, Artha, …) | ✅ 20 live of the 20 required |
+| Public employment portals (🇩🇪 Germany, 🇸🇪 Sweden, 🇳🇴 Norway, 🇨🇿 Czechia, 🇵🇱 Poland, 🇨🇦 Canada, 🇸🇬 Singapore, 🇪🇺 EURES) | ✅ live |
+| Extra sources beyond the required 78 | ✅ 47 bonus on every continent (national portals, Gupy for Brazil, African and Asian boards, UN/humanitarian, remote boards, …) |
 | Full checklist vs the 78 required platforms | 📋 see **[COVERAGE.md](COVERAGE.md)** |
 
 Most sources are official public **APIs or feeds** (REST / RSS); a few read the
@@ -271,7 +271,7 @@ use DNS authentication and rename to `world.jobmesh/jobmesh`.
 python -m pytest -q
 ```
 
-304 offline tests cover normalization, the storage logic (change detection,
+311 offline tests cover normalization, the storage logic (change detection,
 closing absent postings, and that a failed fetch never closes listings), rate
 limiting and rotation, the API, search and exports, and the field mapping of
 the connectors. They run in under a minute with no network: the suite seeds
@@ -280,7 +280,7 @@ its own temporary database, so it passes on a fresh clone.
 ## Roadmap
 
 - [x] **Docker**: Dockerfile and docker-compose (API + ingest)
-- [ ] CI with GitHub Actions: tests and Docker build on every push
+- [x] CI with GitHub Actions: the test suite runs on every push
 - [x] Run the ingestion as a scheduled container job
-- [ ] More connectors toward the **78 required platform types** (status in COVERAGE.md)
+- [x] Connectors for the **78 required platform types**: 75 live, 3 documented (status in COVERAGE.md)
 - [ ] More national employment agencies

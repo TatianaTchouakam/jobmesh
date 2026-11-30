@@ -96,7 +96,7 @@ stores its open jobs and keeps the board in every scheduled refresh.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q                  # 304 offline tests, under a minute, no network
+python -m pytest -q                  # 311 offline tests, under a minute, no network
 python -m jobmesh.cli ingest         # build a local index
 uvicorn jobmesh.api:app --reload     # http://127.0.0.1:8000
 ```

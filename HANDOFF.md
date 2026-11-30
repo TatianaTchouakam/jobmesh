@@ -10,8 +10,8 @@ See also: [README.md](README.md) (architecture & quickstart) and
 - **Frontend:** one static `jobmesh/web/index.html`, no build step; libraries
   are vendored locally in `jobmesh/web/vendor/` (d3, topojson-client, pdf.js +
   worker, countries-110m.json) — **no CDN, no npm**.
-- **Connectors:** 107 connector modules; 75 of the 78 required platforms live
-  plus 45 bonus sources (98 platforms with open jobs), 25,000+ configured
+- **Connectors:** 100+ connector modules; 75 of the 78 required platforms live
+  plus 47 bonus sources (101 platforms with open jobs), 25,000+ configured
   employer boards and job boards
   (config in `config/companies.yaml`, registry in `config/sources.yaml`).
 
@@ -38,7 +38,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m jobmesh.cli ingest        # build the index
 uvicorn jobmesh.api:app --reload    # serve API + UI at http://127.0.0.1:8000
-python -m pytest -q                 # 304 offline tests, under a minute (no network)
+python -m pytest -q                 # 311 offline tests, under a minute (no network)
 ```
 Keep the index fresh automatically: set `INGEST_INTERVAL_HOURS` (production
 uses `4`) and the app re-ingests on that cadence from a background thread,
